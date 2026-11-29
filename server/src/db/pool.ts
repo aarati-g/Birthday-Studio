@@ -21,12 +21,19 @@ export function getDb(): DatabaseClient {
   }
 
   const env = getEnv();
+  const requiresSsl =
+    env.PGSSL ||
+    /sslmode=(require|verify-ca|verify-full)/i.test(env.DATABASE_URL) ||
+    /\.neon\.tech/i.test(env.DATABASE_URL);
+
   const pool = new Pool({
     connectionString: env.DATABASE_URL,
-    ssl: env.PGSSL ? { rejectUnauthorized: false } : undefined,
+    ssl: requiresSsl
+      ? { rejectUnauthorized: !env.PGSSL }
+      : undefined,
     max: 15,
     idleTimeoutMillis: 30000,
-    connectionTimeoutMillis: 5000,
+    connectionTimeoutMillis: 15000,
   });
 
   pool.on('error', (err) => {

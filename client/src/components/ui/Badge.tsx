@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import styles from './Badge.module.css';
 
-export type BadgeTone = 'pink' | 'lavender' | 'butter' | 'mint' | 'neutral';
+export type BadgeTone = 'pink' | 'lavender' | 'butter' | 'peach' | 'mint' | 'neutral';
 
 export function Badge({
   tone = 'neutral',

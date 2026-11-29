@@ -22,7 +22,7 @@ export function createApp() {
   app.use(express.json({ limit: '1mb' }));
 
   app.get('/api/health', (_req, res) => {
-    res.status(200).json({ status: 'ok', service: 'birthday-studio-api' });
+    res.status(200).json({ status: 'ok', service: 'surprise-studio-api' });
   });
 
   app.use('/api/auth', authRouter);

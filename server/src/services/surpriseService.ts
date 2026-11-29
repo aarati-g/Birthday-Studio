@@ -3,10 +3,13 @@ import { getDb, withTransaction } from '../db/pool.js';
 import { AppError } from '../middleware/errorHandler.js';
 import {
   DEFAULT_SECTION_DEFINITIONS,
+  resolveEffectiveTheme,
+  type Occasion,
   type RecipientSurpriseView,
   type Relationship,
   type SectionKey,
   type SurpriseDetail,
+  type SurpriseLanguage,
   type SurpriseSection,
   type SurpriseStatus,
   type SurpriseSummary,
@@ -19,8 +22,13 @@ interface SurpriseRow {
   title: string;
   recipient_name: string;
   relationship: Relationship;
-  birthday_date: string;
+  custom_relationship: string | null;
+  occasion: Occasion;
+  custom_occasion: string | null;
+  language: SurpriseLanguage;
+  birthday_date: string | null;
   personal_intro: string;
+  final_message: string | null;
   status: SurpriseStatus;
   theme_preset: string;
   created_at: Date | string;
@@ -51,12 +59,19 @@ function toIsoString(val: Date | string): string {
   return val instanceof Date ? val.toISOString() : String(val);
 }
 
+function normalizeOptionalDate(value: string | null | undefined): string | null {
+  if (!value) return null;
+  const trimmed = value.trim();
+  return trimmed.length > 0 ? trimmed : null;
+}
+
 function generatePrivateSlug(recipientName: string): string {
-  const base = recipientName
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, 24) || 'celebration';
+  const base =
+    recipientName
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 24) || 'surprise';
   const suffix = crypto.randomBytes(5).toString('hex');
   return `${base}-${suffix}`;
 }
@@ -74,21 +89,34 @@ function mapSectionRow(row: SectionRow): SurpriseSection {
   };
 }
 
+function normalizeOptionalText(value: string | null | undefined): string | null {
+  if (!value) return null;
+  const trimmed = value.trim();
+  return trimmed.length > 0 ? trimmed : null;
+}
+
 function mapSurpriseSummary(
   row: SurpriseRow,
   completedSections: number,
   totalSections: number
 ): SurpriseSummary {
+  const normalizedDate = normalizeOptionalDate(row.birthday_date);
   return {
     id: row.id,
     slug: row.slug,
     title: row.title,
     recipientName: row.recipient_name,
     relationship: row.relationship,
-    birthdayDate: row.birthday_date,
+    customRelationship: row.custom_relationship ?? null,
+    occasion: row.occasion ?? 'Birthday',
+    customOccasion: row.custom_occasion ?? null,
+    language: row.language ?? 'en',
+    surpriseDate: normalizedDate,
+    birthdayDate: normalizedDate ?? '',
     personalIntro: row.personal_intro,
+    finalMessage: row.final_message ?? null,
     status: row.status,
-    themePreset: row.theme_preset,
+    themePreset: resolveEffectiveTheme(row.theme_preset, row.relationship),
     completedSections,
     totalSections,
     createdAt: toIsoString(row.created_at),
@@ -99,8 +127,9 @@ function mapSurpriseSummary(
 export async function listUserSurprises(userId: string): Promise<SurpriseSummary[]> {
   const db = getDb();
   const surprisesResult = await db.query<SurpriseRow>(
-    `SELECT id, user_id, slug, title, recipient_name, relationship, birthday_date,
-            personal_intro, status, theme_preset, created_at, updated_at
+    `SELECT id, user_id, slug, title, recipient_name, relationship, custom_relationship,
+            occasion, custom_occasion, language, birthday_date, personal_intro, final_message,
+            status, theme_preset, created_at, updated_at
      FROM surprises
      WHERE user_id = $1
      ORDER BY updated_at DESC, created_at DESC`,
@@ -144,21 +173,45 @@ export async function createSurprise(
     title: string;
     recipientName: string;
     relationship: Relationship;
-    birthdayDate: string;
+    customRelationship?: string | null;
+    occasion?: Occasion;
+    customOccasion?: string | null;
+    language?: SurpriseLanguage;
+    surpriseDate?: string | null;
+    birthdayDate?: string | null;
     personalIntro: string;
+    finalMessage?: string | null;
+    themePreset?: string;
   }
 ): Promise<SurpriseDetail> {
   const surpriseId = crypto.randomUUID();
   const slug = generatePrivateSlug(input.recipientName);
+  const customRelationship =
+    (input.relationship === 'Custom' || input.relationship === 'Other') &&
+    input.customRelationship?.trim()
+      ? input.customRelationship.trim()
+      : null;
+  const occasion: Occasion = input.occasion ?? 'Just Because';
+  const customOccasion =
+    occasion === 'Custom Occasion' && input.customOccasion?.trim()
+      ? input.customOccasion.trim()
+      : null;
+  const language: SurpriseLanguage = input.language ?? 'en';
+  const dateValue = normalizeOptionalDate(input.surpriseDate ?? input.birthdayDate);
+  const finalMessage = normalizeOptionalText(input.finalMessage);
+  const themePreset = resolveEffectiveTheme(input.themePreset, input.relationship);
 
   return withTransaction(async (client) => {
     const inserted = await client.query<SurpriseRow>(
       `INSERT INTO surprises (
-        id, user_id, slug, title, recipient_name, relationship, birthday_date, personal_intro, status
+        id, user_id, slug, title, recipient_name, relationship, custom_relationship,
+        occasion, custom_occasion, language, birthday_date, personal_intro, final_message,
+        status, theme_preset
       )
-      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'draft')
-      RETURNING id, user_id, slug, title, recipient_name, relationship, birthday_date,
-                personal_intro, status, theme_preset, created_at, updated_at`,
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, 'draft', $14)
+      RETURNING id, user_id, slug, title, recipient_name, relationship, custom_relationship,
+                occasion, custom_occasion, language, birthday_date, personal_intro, final_message,
+                status, theme_preset, created_at, updated_at`,
       [
         surpriseId,
         userId,
@@ -166,8 +219,14 @@ export async function createSurprise(
         input.title.trim(),
         input.recipientName.trim(),
         input.relationship,
-        input.birthdayDate,
+        customRelationship,
+        occasion,
+        customOccasion,
+        language,
+        dateValue,
         input.personalIntro.trim(),
+        finalMessage,
+        themePreset,
       ]
     );
 
@@ -205,8 +264,9 @@ export async function getUserSurpriseById(
   const db = getDb();
 
   const surpriseResult = await db.query<SurpriseRow>(
-    `SELECT id, user_id, slug, title, recipient_name, relationship, birthday_date,
-            personal_intro, status, theme_preset, created_at, updated_at
+    `SELECT id, user_id, slug, title, recipient_name, relationship, custom_relationship,
+            occasion, custom_occasion, language, birthday_date, personal_intro, final_message,
+            status, theme_preset, created_at, updated_at
      FROM surprises
      WHERE id = $1 AND user_id = $2`,
     [surpriseId, userId]
@@ -238,8 +298,14 @@ export async function updateUserSurprise(
     title?: string;
     recipientName?: string;
     relationship?: Relationship;
-    birthdayDate?: string;
+    customRelationship?: string | null;
+    occasion?: Occasion;
+    customOccasion?: string | null;
+    language?: SurpriseLanguage;
+    surpriseDate?: string | null;
+    birthdayDate?: string | null;
     personalIntro?: string;
+    finalMessage?: string | null;
     status?: SurpriseStatus;
     themePreset?: string;
   }
@@ -251,29 +317,68 @@ export async function updateUserSurprise(
   const nextRecipient =
     patch.recipientName !== undefined ? patch.recipientName.trim() : existing.recipientName;
   const nextRelationship = patch.relationship ?? existing.relationship;
-  const nextBirthdayDate = patch.birthdayDate ?? existing.birthdayDate;
+  const nextCustomRelationship =
+    nextRelationship === 'Custom' || nextRelationship === 'Other'
+      ? patch.customRelationship !== undefined
+        ? normalizeOptionalText(patch.customRelationship)
+        : existing.customRelationship
+      : null;
+
+  const nextOccasion = patch.occasion ?? existing.occasion;
+  const nextCustomOccasion =
+    nextOccasion === 'Custom Occasion'
+      ? patch.customOccasion !== undefined
+        ? normalizeOptionalText(patch.customOccasion)
+        : existing.customOccasion
+      : null;
+  const nextLanguage = patch.language ?? existing.language;
+
+  let nextDate: string | null = existing.surpriseDate;
+  if (patch.surpriseDate !== undefined) {
+    nextDate = normalizeOptionalDate(patch.surpriseDate);
+  } else if (patch.birthdayDate !== undefined) {
+    nextDate = normalizeOptionalDate(patch.birthdayDate);
+  }
+
   const nextIntro =
     patch.personalIntro !== undefined ? patch.personalIntro.trim() : existing.personalIntro;
+  const nextFinalMessage =
+    patch.finalMessage !== undefined
+      ? normalizeOptionalText(patch.finalMessage)
+      : existing.finalMessage;
   const nextStatus = patch.status ?? existing.status;
-  const nextThemePreset = patch.themePreset ?? existing.themePreset;
+  const nextThemePreset =
+    patch.themePreset !== undefined
+      ? resolveEffectiveTheme(patch.themePreset, nextRelationship)
+      : existing.themePreset;
 
   await db.query(
     `UPDATE surprises
      SET title = $1,
          recipient_name = $2,
          relationship = $3,
-         birthday_date = $4,
-         personal_intro = $5,
-         status = $6,
-         theme_preset = $7,
+         custom_relationship = $4,
+         occasion = $5,
+         custom_occasion = $6,
+         language = $7,
+         birthday_date = $8,
+         personal_intro = $9,
+         final_message = $10,
+         status = $11,
+         theme_preset = $12,
          updated_at = NOW()
-     WHERE id = $8 AND user_id = $9`,
+     WHERE id = $13 AND user_id = $14`,
     [
       nextTitle,
       nextRecipient,
       nextRelationship,
-      nextBirthdayDate,
+      nextCustomRelationship,
+      nextOccasion,
+      nextCustomOccasion,
+      nextLanguage,
+      nextDate,
       nextIntro,
+      nextFinalMessage,
       nextStatus,
       nextThemePreset,
       surpriseId,
@@ -352,8 +457,14 @@ export async function getOwnerSurprisePreview(
     title: detail.title,
     recipientName: detail.recipientName,
     relationship: detail.relationship,
+    customRelationship: detail.customRelationship,
+    occasion: detail.occasion,
+    customOccasion: detail.customOccasion,
+    language: detail.language,
+    surpriseDate: detail.surpriseDate,
     birthdayDate: detail.birthdayDate,
     personalIntro: detail.personalIntro,
+    finalMessage: detail.finalMessage,
     themePreset: detail.themePreset,
     isPreview: true,
     sections: detail.sections.map((sec) => ({
@@ -371,8 +482,9 @@ export async function getPublishedSurpriseBySlug(
 ): Promise<RecipientSurpriseView> {
   const db = getDb();
   const result = await db.query<SurpriseRow>(
-    `SELECT id, user_id, slug, title, recipient_name, relationship, birthday_date,
-            personal_intro, status, theme_preset, created_at, updated_at
+    `SELECT id, user_id, slug, title, recipient_name, relationship, custom_relationship,
+            occasion, custom_occasion, language, birthday_date, personal_intro, final_message,
+            status, theme_preset, created_at, updated_at
      FROM surprises
      WHERE slug = $1 AND status = 'published'`,
     [slug]
@@ -383,7 +495,7 @@ export async function getPublishedSurpriseBySlug(
     throw new AppError(
       404,
       'SURPRISE_NOT_AVAILABLE',
-      'This birthday surprise could not be found or is not published yet.'
+      'This surprise could not be found or is not published yet.'
     );
   }
 
@@ -395,14 +507,21 @@ export async function getPublishedSurpriseBySlug(
     [row.id]
   );
 
+  const normalizedDate = normalizeOptionalDate(row.birthday_date);
   return {
     slug: row.slug,
     title: row.title,
     recipientName: row.recipient_name,
     relationship: row.relationship,
-    birthdayDate: row.birthday_date,
+    customRelationship: row.custom_relationship ?? null,
+    occasion: row.occasion ?? 'Birthday',
+    customOccasion: row.custom_occasion ?? null,
+    language: row.language ?? 'en',
+    surpriseDate: normalizedDate,
+    birthdayDate: normalizedDate ?? '',
     personalIntro: row.personal_intro,
-    themePreset: row.theme_preset,
+    finalMessage: row.final_message ?? null,
+    themePreset: resolveEffectiveTheme(row.theme_preset, row.relationship),
     isPreview: false,
     sections: sectionsResult.rows.map((sec) => ({
       sectionKey: sec.section_key,

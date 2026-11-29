@@ -13,11 +13,11 @@
   );
   border: 1px solid rgba(255, 255, 255, 0.9);
   border-radius: var(--radius-xl);
-  padding: 28px 24px;
+  padding: 22px 16px;
   box-shadow: var(--shadow-card);
   display: flex;
   flex-direction: column;
-  gap: 22px;
+  gap: 20px;
 }
 
 .welcomeCopy {
@@ -25,10 +25,11 @@
   flex-direction: column;
   align-items: flex-start;
   gap: 12px;
+  min-width: 0;
 }
 
 .welcomeTitle {
-  font-size: clamp(1.8rem, 3.8vw, 2.5rem);
+  font-size: clamp(1.65rem, 3.8vw, 2.5rem);
 }
 
 .welcomeText {
@@ -37,18 +38,21 @@
 }
 
 .statPills {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  width: 100%;
+  max-width: 360px;
   gap: 8px;
   margin-top: 4px;
 }
 
 .statPill {
-  padding: 6px 12px;
+  padding: 7px 8px;
+  text-align: center;
   border-radius: var(--radius-pill);
   background-color: rgba(255, 255, 255, 0.85);
   border: 1px solid var(--border-soft);
-  font-size: 0.82rem;
+  font-size: 0.8rem;
   font-weight: 700;
   color: var(--ink-primary);
 }
@@ -56,6 +60,14 @@
 .welcomeActions {
   display: flex;
   align-items: center;
+  width: 100%;
+}
+
+.badgeGroup {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: flex-end;
 }
 
 .listSection {
@@ -140,7 +152,7 @@
 }
 
 .actionGrow {
-  flex: 1 1 90px;
+  flex: 1 1 calc(50% - 4px);
 }
 
 @media (min-width: 680px) {
@@ -155,6 +167,10 @@
     align-items: center;
     justify-content: space-between;
     padding: 36px 38px;
+  }
+
+  .welcomeActions {
+    width: auto;
   }
 }
 

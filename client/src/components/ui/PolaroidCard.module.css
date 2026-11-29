@@ -5,6 +5,8 @@
   padding: 14px 14px 18px;
   border: 1px solid rgba(94, 67, 134, 0.1);
   box-shadow: var(--shadow-polaroid);
+  min-width: 0;
+  max-width: 100%;
   transition:
     transform var(--transition-med),
     box-shadow var(--transition-med);
@@ -16,15 +18,25 @@
 }
 
 .tilt-left {
-  transform: rotate(-1.3deg);
+  transform: rotate(-0.5deg);
 }
 
 .tilt-right {
-  transform: rotate(1.3deg);
+  transform: rotate(0.5deg);
 }
 
 .tilt-none {
   transform: rotate(0deg);
+}
+
+@media (min-width: 640px) {
+  .tilt-left {
+    transform: rotate(-1.3deg);
+  }
+
+  .tilt-right {
+    transform: rotate(1.3deg);
+  }
 }
 
 .tape {

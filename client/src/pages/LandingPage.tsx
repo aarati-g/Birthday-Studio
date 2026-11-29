@@ -19,24 +19,23 @@ export function LandingPage() {
         <div className={styles.heroCopy}>
           <Badge tone="butter">
             <Sparkles size={14} />
-            <span>Personal Birthday Experiences</span>
+            <span>Personal Digital Keepsakes</span>
           </Badge>
           <h1 className={styles.headline}>
-            Turn shared memories into an unforgettable birthday surprise.
+            Make Someone Feel Special. Anytime. Anywhere.
           </h1>
           <p className={styles.subheadline}>
-            Build a private, playful digital keepsake filled with Polaroid snapshots,
-            inside jokes, interactive Q&amp;A, a dedicated song, and a secret message
-            revealed just for them.
+            Create beautiful, personal surprises filled with memories, messages, music and
+            moments that matter — for any occasion, or simply just because.
           </p>
           <div className={styles.ctaRow}>
-            <Link to="/signup">
-              <Button variant="primary" size="lg">
+            <Link to="/signup" className={styles.ctaLink}>
+              <Button variant="primary" size="lg" fullWidth>
                 Create Your First Surprise
               </Button>
             </Link>
-            <Link to="/login">
-              <Button variant="ghost" size="lg">
+            <Link to="/login" className={styles.ctaLink}>
+              <Button variant="ghost" size="lg" fullWidth>
                 I Already Have an Account
               </Button>
             </Link>
@@ -46,7 +45,7 @@ export function LandingPage() {
               <Lock size={15} /> Private shareable links
             </span>
             <span>
-              <Heart size={15} /> Unlimited independent projects
+              <Heart size={15} /> For any occasion or just because
             </span>
           </div>
         </div>
@@ -56,14 +55,14 @@ export function LandingPage() {
             tilt="left"
             tapeColor="pink"
             tint="butter"
-            caption="Happy 25th, Maya!"
+            caption="Just because you mean so much!"
             className={styles.heroCardPrimary}
           >
             <div className={styles.mockSnapshot}>
-              <span className={styles.mockEmoji}>🎂✨</span>
+              <span className={styles.mockEmoji}>💌✨</span>
               <p className={styles.mockQuote}>
-                &ldquo;Six years of iced coffee runs, midnight playlists, and cheering each
-                other on.&rdquo;
+                &ldquo;Six years of coffee runs, late-night playlists, and showing up for
+                each other when it mattered most.&rdquo;
               </p>
             </div>
           </PolaroidCard>
@@ -76,7 +75,7 @@ export function LandingPage() {
           >
             <div className={styles.mockMiniRow}>
               <Music size={22} />
-              <span>Dedicated Birthday Soundtrack</span>
+              <span>Dedicated Keepsake Soundtrack</span>
             </div>
           </PolaroidCard>
         </div>
@@ -97,10 +96,10 @@ export function LandingPage() {
           <span className={`${styles.featureIcon} ${styles.iconLavender}`}>
             <MessageCircleHeart size={22} />
           </span>
-          <h3>Inside Jokes &amp; Q&amp;A</h3>
+          <h3>Inside Jokes &amp; Quiz</h3>
           <p>
-            Capture funny incidents, friendship facts, and playful trivia questions only
-            the two of you understand.
+            Capture funny incidents, shared facts, and playful trivia questions only the
+            two of you understand.
           </p>
         </div>
         <div className={styles.featureCard}>
@@ -110,7 +109,7 @@ export function LandingPage() {
           <h3>Private Link Reveal</h3>
           <p>
             Work at your own pace in Draft mode, preview the recipient view anytime, and
-            publish a private link when ready.
+            share a private link whenever you&apos;re ready.
           </p>
         </div>
       </section>

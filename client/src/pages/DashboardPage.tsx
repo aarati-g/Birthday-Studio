@@ -15,6 +15,8 @@ import { useAuth } from '../context/AuthContext';
 import { ApiClientError } from '../services/apiClient';
 import * as surprisesApi from '../services/surprisesApi';
 import type { SurpriseSummary } from '../types/api';
+import { getOccasionBadgeLabel } from '../utils/occasionCopy';
+import { formatRelationshipLabel, resolveSurpriseTheme } from '../utils/themeConfig';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
 import { Modal } from '../components/ui/Modal';
@@ -59,7 +61,7 @@ export function DashboardPage() {
       if (err instanceof ApiClientError) {
         setError(err.message);
       } else {
-        setError('Could not load your birthday surprises.');
+        setError('Could not load your surprises.');
       }
     } finally {
       setIsLoading(false);
@@ -114,14 +116,14 @@ export function DashboardPage() {
         <div className={styles.welcomeCopy}>
           <Badge tone="pink">
             <Sparkles size={14} />
-            <span>Your Creative Studio</span>
+            <span>Your Surprise Studio</span>
           </Badge>
           <h1 className={styles.welcomeTitle}>
             Welcome back, {user?.name ?? 'Creator'}!
           </h1>
           <p className={styles.welcomeText}>
-            Craft thoughtful birthday keepsakes, save drafts as you gather memories, and
-            share a private celebration link when the big day arrives.
+            Make someone feel special anytime, anywhere. Save drafts as you gather
+            memories and share a private link whenever you&apos;re ready.
           </p>
           <div className={styles.statPills}>
             <span className={styles.statPill}>{stats.total} Total</span>
@@ -134,6 +136,7 @@ export function DashboardPage() {
           <Button
             variant="primary"
             size="lg"
+            fullWidth
             icon={<Plus size={19} />}
             onClick={() => navigate('/surprises/new')}
           >
@@ -166,12 +169,12 @@ export function DashboardPage() {
         )}
 
         {isLoading ? (
-          <LoadingState message="Gathering your birthday projects..." />
+          <LoadingState message="Gathering your surprises..." />
         ) : surprises.length === 0 ? (
           <EmptyState
             icon={<Heart size={28} />}
-            title="No birthday surprises yet"
-            description="Start your first personalized keepsake in seconds — enter who you're celebrating and craft your story step by step."
+            title="No surprises yet"
+            description="Create a personalized keepsake for any occasion — or just because — filled with memories, music, and moments that matter."
             action={
               <Button
                 variant="primary"
@@ -190,6 +193,22 @@ export function DashboardPage() {
               const tapeColor = TAPES[index % TAPES.length];
               const tilt = TILTS[index % TILTS.length];
               const isPublished = surprise.status === 'published';
+              const lang = surprise.language ?? 'en';
+              const occasionLabel = getOccasionBadgeLabel(
+                surprise.occasion,
+                surprise.customOccasion,
+                lang
+              );
+              const relationLabel = formatRelationshipLabel(
+                surprise.relationship,
+                surprise.customRelationship,
+                lang
+              );
+              const theme = resolveSurpriseTheme(
+                surprise.themePreset,
+                surprise.relationship
+              );
+              const displayDate = surprise.surpriseDate ?? surprise.birthdayDate;
 
               return (
                 <PolaroidCard
@@ -217,6 +236,7 @@ export function DashboardPage() {
                         <Button
                           variant="ghost"
                           size="sm"
+                          className={styles.actionGrow}
                           onClick={() => handleCopyPrivateLink(surprise.slug)}
                           icon={
                             copiedSlug === surprise.slug ? (
@@ -233,6 +253,7 @@ export function DashboardPage() {
                       <Button
                         variant="danger"
                         size="sm"
+                        className={styles.actionGrow}
                         icon={<Trash2 size={15} />}
                         aria-label={`Delete ${surprise.title}`}
                         onClick={() => {
@@ -249,7 +270,11 @@ export function DashboardPage() {
                     <Badge tone={isPublished ? 'mint' : 'butter'}>
                       {isPublished ? 'Published' : 'Draft'}
                     </Badge>
-                    <Badge tone="lavender">{surprise.relationship}</Badge>
+                    <div className={styles.badgeGroup}>
+                      <Badge tone="pink">{occasionLabel}</Badge>
+                      <Badge tone="lavender">{relationLabel}</Badge>
+                      {lang === 'hi' && <Badge tone="butter">हिंदी</Badge>}
+                    </div>
                   </div>
 
                   <div className={styles.cardBody}>
@@ -258,12 +283,17 @@ export function DashboardPage() {
                   </div>
 
                   <div className={styles.cardMeta}>
+                    {displayDate ? (
+                      <span className={styles.metaItem}>
+                        <Calendar size={14} />
+                        <span>{formatDate(displayDate)}</span>
+                      </span>
+                    ) : (
+                      <span className={styles.metaItem}>Anytime</span>
+                    )}
                     <span className={styles.metaItem}>
-                      <Calendar size={14} />
-                      <span>{formatDate(surprise.birthdayDate)}</span>
-                    </span>
-                    <span className={styles.metaItem}>
-                      {surprise.completedSections}/{surprise.totalSections} steps ready
+                      {surprise.completedSections}/{surprise.totalSections} steps ready •{' '}
+                      {theme.name}
                     </span>
                   </div>
                 </PolaroidCard>

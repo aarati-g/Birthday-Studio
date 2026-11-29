@@ -49,7 +49,7 @@ export async function apiRequest<T>(
   const token = getStoredToken();
   const headers = new Headers(options.headers);
 
-  if (!headers.has('Content-Type') && options.body) {
+  if (!headers.has('Content-Type') && options.body && !(options.body instanceof FormData)) {
     headers.set('Content-Type', 'application/json');
   }
   if (token && !headers.has('Authorization')) {
@@ -66,7 +66,7 @@ export async function apiRequest<T>(
     throw new ApiClientError(
       0,
       'NETWORK_ERROR',
-      'Unable to reach Birthday Studio servers. Please check your connection.'
+      'Unable to reach Surprise Studio servers. Please check your connection.'
     );
   }
 

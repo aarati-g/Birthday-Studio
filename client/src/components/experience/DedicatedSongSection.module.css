@@ -1,0 +1,172 @@
+.section {
+  opacity: 0;
+  transform: translateY(22px);
+  transition:
+    opacity 550ms var(--ease-spring),
+    transform 550ms var(--ease-spring);
+}
+
+.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.card {
+  background: linear-gradient(
+    145deg,
+    var(--surface-tint-lavender, rgba(244, 239, 253, 0.92)) 0%,
+    var(--surface-tint-pink, rgba(255, 240, 246, 0.92)) 55%,
+    var(--surface-tint-butter, rgba(255, 226, 209, 0.85)) 100%
+  );
+  border: 1.5px solid rgba(255, 255, 255, 0.95);
+  border-radius: var(--radius-xl);
+  padding: 22px 16px;
+  box-shadow: var(--shadow-card);
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.visualRow {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 18px;
+}
+
+.vinylWrap {
+  width: 108px;
+  height: 108px;
+  border-radius: 50%;
+  background: radial-gradient(circle at center, #fff0a8 0%, #261d33 24%, #403156 100%);
+  padding: 7px;
+  box-shadow: 0 14px 30px rgba(56, 36, 86, 0.22);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.vinylSpinning {
+  animation: slowSpin 9s linear infinite;
+}
+
+.vinylDisc {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background-color: rgba(255, 255, 255, 0.9);
+  color: var(--accent-pink);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.coverImg {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.info {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.songTitle {
+  font-size: clamp(1.55rem, 3.6vw, 2.15rem);
+}
+
+.artist {
+  font-weight: 700;
+  color: var(--accent-lavender);
+}
+
+.note {
+  max-width: 54ch;
+  color: var(--ink-secondary);
+  line-height: 1.7;
+  white-space: pre-line;
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.unavailableMsg {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
+.playerArea {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.fallbackHint {
+  margin: 0;
+  text-align: center;
+  font-size: 0.84rem;
+  color: var(--ink-muted);
+}
+
+.embedFrameWrap {
+  width: 100%;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  border: 1px solid var(--border-soft);
+  background-color: rgba(255, 255, 255, 0.8);
+}
+
+.spotifyIframe {
+  width: 100%;
+  height: 152px;
+  border: 0;
+  display: block;
+}
+
+.youtubeIframe {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border: 0;
+  display: block;
+}
+
+@media (min-width: 720px) {
+  .card {
+    padding: 36px 38px;
+  }
+
+  .visualRow {
+    flex-direction: row;
+    text-align: left;
+    gap: 30px;
+  }
+
+  .info {
+    align-items: flex-start;
+  }
+
+  .controls {
+    justify-content: flex-start;
+  }
+}
+
+@keyframes slowSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}

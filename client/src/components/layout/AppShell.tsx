@@ -1,6 +1,6 @@
-import { useState, type ReactNode } from 'react';
-import { Link, NavLink, useNavigate } from 'react-router-dom';
-import { Gift, LogOut, Menu, Plus, Sparkles, X } from 'lucide-react';
+import { useEffect, useState, type ReactNode } from 'react';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { LogOut, Menu, Plus, Sparkles, X } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { Button } from '../ui/Button';
 import styles from './AppShell.module.css';
@@ -8,7 +8,23 @@ import styles from './AppShell.module.css';
 export function AppShell({ children }: { children: ReactNode }) {
   const { user, isAuthenticated, logout } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  useEffect(() => {
+    setMobileMenuOpen(false);
+  }, [location.pathname]);
+
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setMobileMenuOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [mobileMenuOpen]);
 
   async function handleLogout() {
     await logout();
@@ -26,9 +42,15 @@ export function AppShell({ children }: { children: ReactNode }) {
             onClick={() => setMobileMenuOpen(false)}
           >
             <span className={styles.brandBadge} aria-hidden="true">
-              <Gift size={18} />
+              <img
+                src="/favicon.svg"
+                alt=""
+                width={36}
+                height={36}
+                className={styles.brandLogoImg}
+              />
             </span>
-            <span className={styles.brandName}>Birthday Studio</span>
+            <span className={styles.brandName}>Surprise Studio</span>
           </Link>
 
           <button
@@ -69,7 +91,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <div className={styles.userCluster}>
                   <span className={styles.userPill} title={user?.email}>
                     <Sparkles size={14} />
-                    <span>{user?.name}</span>
+                    <span className={styles.userNameText}>{user?.name}</span>
                   </span>
                   <Button
                     variant="ghost"
@@ -110,8 +132,8 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       <footer className={styles.footer}>
         <div className={styles.footerInner}>
-          <span>Birthday Studio — Crafted with warmth & confetti</span>
-          <span>Private links for the people you love</span>
+          <span>Surprise Studio — Make Someone Feel Special. Anytime. Anywhere.</span>
+          <span>Private keepsakes filled with memories, music &amp; moments that matter</span>
         </div>
       </footer>
     </div>

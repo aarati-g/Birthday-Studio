@@ -1,12 +1,70 @@
 export const RELATIONSHIPS = [
   'Best Friend',
   'Partner',
-  'Sibling',
   'Parent',
+  'Family',
+  'Sibling',
+  'Custom',
   'Other',
 ] as const;
 
 export type Relationship = (typeof RELATIONSHIPS)[number];
+
+export const OCCASIONS = [
+  'Just Because',
+  'Birthday',
+  'Anniversary',
+  'Thank You',
+  'Friendship',
+  'Appreciation',
+  'Congratulations',
+  'Proposal',
+  'Family Love',
+  'Special Memories',
+  'Festival',
+  'Custom Occasion',
+] as const;
+
+export type Occasion = (typeof OCCASIONS)[number];
+
+export const SURPRISE_LANGUAGES = ['en', 'hi'] as const;
+export type SurpriseLanguage = (typeof SURPRISE_LANGUAGES)[number];
+
+export const THEME_KEYS = [
+  'sunshine-yellow',
+  'romantic-red',
+  'warm-family',
+  'togetherness',
+] as const;
+
+export type ThemeKey = (typeof THEME_KEYS)[number];
+
+export function resolveDefaultThemeForRelationship(relationship: Relationship): ThemeKey {
+  switch (relationship) {
+    case 'Best Friend':
+      return 'sunshine-yellow';
+    case 'Partner':
+      return 'romantic-red';
+    case 'Parent':
+      return 'warm-family';
+    case 'Family':
+    case 'Sibling':
+    case 'Custom':
+    case 'Other':
+    default:
+      return 'togetherness';
+  }
+}
+
+export function resolveEffectiveTheme(
+  themePreset: string | null | undefined,
+  relationship: Relationship
+): ThemeKey {
+  if (themePreset && (THEME_KEYS as readonly string[]).includes(themePreset)) {
+    return themePreset as ThemeKey;
+  }
+  return resolveDefaultThemeForRelationship(relationship);
+}
 
 export const SURPRISE_STATUSES = ['draft', 'published'] as const;
 export type SurpriseStatus = (typeof SURPRISE_STATUSES)[number];
@@ -46,8 +104,14 @@ export interface SurpriseSummary {
   title: string;
   recipientName: string;
   relationship: Relationship;
+  customRelationship: string | null;
+  occasion: Occasion;
+  customOccasion: string | null;
+  language: SurpriseLanguage;
+  surpriseDate: string | null;
   birthdayDate: string;
   personalIntro: string;
+  finalMessage: string | null;
   status: SurpriseStatus;
   themePreset: string;
   completedSections: number;
@@ -65,8 +129,14 @@ export interface RecipientSurpriseView {
   title: string;
   recipientName: string;
   relationship: Relationship;
+  customRelationship: string | null;
+  occasion: Occasion;
+  customOccasion: string | null;
+  language: SurpriseLanguage;
+  surpriseDate: string | null;
   birthdayDate: string;
   personalIntro: string;
+  finalMessage: string | null;
   themePreset: string;
   isPreview: boolean;
   sections: Array<{
@@ -92,31 +162,38 @@ export const DEFAULT_SECTION_DEFINITIONS: ReadonlyArray<{
   },
   {
     sectionKey: 'captions_moments',
-    title: 'Captions & Memorable Moments',
+    title: 'Timeline & Special Moments',
     sortOrder: 2,
     content: { moments: [] },
   },
   {
     sectionKey: 'inside_jokes',
-    title: 'Inside Jokes & Funny Incidents',
+    title: 'Inside Jokes & Funny Moments',
     sortOrder: 3,
     content: { jokes: [] },
   },
   {
     sectionKey: 'friendship_facts',
-    title: 'Friendship Facts & Interactive Q&A',
+    title: 'Shared Facts & Interactive Quiz',
     sortOrder: 4,
     content: { facts: [], questions: [] },
   },
   {
     sectionKey: 'dedicated_song',
-    title: 'Dedicated Song & Music Link',
+    title: 'Dedicated Song & Music Player',
     sortOrder: 5,
-    content: { songTitle: '', artist: '', musicUrl: '', dedicationNote: '' },
+    content: {
+      songTitle: '',
+      artist: '',
+      musicProvider: 'spotify',
+      musicUrl: '',
+      coverUrl: '',
+      dedicationNote: '',
+    },
   },
   {
     sectionKey: 'secret_message',
-    title: 'Final Secret Message',
+    title: 'Final Secret Letter',
     sortOrder: 6,
     content: { unlockPrompt: '', message: '', senderSignature: '' },
   },

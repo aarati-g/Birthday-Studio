@@ -14,7 +14,12 @@ export async function runMigrations(db: DatabaseClient = getDb()): Promise<strin
     );
   `);
 
-  const migrationsDir = path.join(__dirname, 'migrations');
+  let migrationsDir = path.join(__dirname, 'migrations');
+  try {
+    await fs.access(migrationsDir);
+  } catch {
+    migrationsDir = path.resolve(__dirname, '../../src/db/migrations');
+  }
   const entries = await fs.readdir(migrationsDir);
   const sqlFiles = entries.filter((name) => name.endsWith('.sql')).sort();
 

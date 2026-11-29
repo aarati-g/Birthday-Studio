@@ -12,11 +12,11 @@ async function bootstrap(): Promise<void> {
 
   const app = createApp();
   app.listen(env.PORT, () => {
-    console.log(`Birthday Studio API listening on http://localhost:${env.PORT}`);
+    console.log(`Surprise Studio API listening on http://localhost:${env.PORT}`);
   });
 }
 
 bootstrap().catch((err) => {
-  console.error('Failed to start Birthday Studio API:', err);
+  console.error('Failed to start Surprise Studio API:', err);
   process.exit(1);
 });

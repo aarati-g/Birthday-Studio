@@ -10,8 +10,14 @@ import {
 } from 'lucide-react';
 import { ApiClientError } from '../../services/apiClient';
 import * as aiApi from '../../services/aiApi';
-import type { AiCategory, AiLanguage, AiLength, AiTone } from '../../types/ai';
-import type { Relationship } from '../../types/api';
+import type {
+  AiCategory,
+  AiEmojiLevel,
+  AiLanguage,
+  AiLength,
+  AiTone,
+} from '../../types/ai';
+import type { Occasion, Relationship, SurpriseLanguage } from '../../types/api';
 import { Button } from '../ui/Button';
 import { SelectField, TextareaField } from '../ui/FormFields';
 import { ErrorBanner } from '../ui/StateFeedback';
@@ -45,6 +51,12 @@ const LENGTH_OPTIONS: ReadonlyArray<OptionItem<AiLength>> = [
   { value: 'long', label: 'Long' },
 ];
 
+const EMOJI_OPTIONS: ReadonlyArray<OptionItem<AiEmojiLevel>> = [
+  { value: 'subtle', label: 'Subtle emojis (Default)' },
+  { value: 'expressive', label: 'Expressive emojis' },
+  { value: 'none', label: 'No emojis' },
+];
+
 const CATEGORY_CONFIG: Record<AiCategory, CategoryConfig> = {
   photo_captions: {
     heading: 'AI Photo & Moment Captions',
@@ -66,14 +78,33 @@ const CATEGORY_CONFIG: Record<AiCategory, CategoryConfig> = {
     heading: 'AI Shayari & Poetry',
     contextLabel: 'Share the feeling, theme, or memory for the poem',
     contextPlaceholder:
-      'e.g. Celebrating 10 years of friendship, how they always show up during tough days...',
+      'e.g. Celebrating years of friendship, how they always show up during tough days...',
     hint: 'Produces natural Hindi, Urdu-style Shayari, Hinglish, or English verse.',
     tones: [
       { value: 'emotional', label: 'Emotional & Heartfelt' },
+      { value: 'celebration', label: 'Celebration Shayari' },
       { value: 'birthday', label: 'Birthday Shayari' },
       { value: 'friendship', label: 'Friendship Shayari' },
       { value: 'romantic', label: 'Romantic' },
       { value: 'heartfelt', label: 'Warm & Tender' },
+    ],
+    languages: LANGUAGE_OPTIONS,
+    showLanguageSelector: true,
+  },
+  occasion_wishes: {
+    heading: 'AI Wishes & Personal Notes',
+    contextLabel: 'What would you like to say or celebrate?',
+    contextPlaceholder:
+      'e.g. Thanking Mom for always supporting me, or celebrating a milestone...',
+    hint: 'Adapts naturally to your selected occasion — or "Just Because".',
+    tones: [
+      { value: 'heart_touching', label: 'Heart-touching' },
+      { value: 'appreciation', label: 'Appreciation' },
+      { value: 'thank_you', label: 'Thank You' },
+      { value: 'celebration', label: 'Celebration' },
+      { value: 'funny', label: 'Funny' },
+      { value: 'best_friend', label: 'Best Friend' },
+      { value: 'romantic', label: 'Romantic' },
     ],
     languages: LANGUAGE_OPTIONS,
     showLanguageSelector: true,
@@ -144,6 +175,10 @@ export interface AiAssistantPanelProps {
   defaultCategory?: AiCategory;
   recipientName?: string;
   relationship?: Relationship;
+  customRelationship?: string | null;
+  occasion?: Occasion;
+  customOccasion?: string | null;
+  defaultLanguage?: SurpriseLanguage;
   songTitle?: string;
   songArtist?: string;
   defaultContext?: string;
@@ -157,6 +192,10 @@ export function AiAssistantPanel({
   defaultCategory,
   recipientName,
   relationship,
+  customRelationship,
+  occasion,
+  customOccasion,
+  defaultLanguage = 'en',
   songTitle,
   songArtist,
   defaultContext = '',
@@ -170,8 +209,11 @@ export function AiAssistantPanel({
   const config = CATEGORY_CONFIG[category];
 
   const [tone, setTone] = useState<AiTone>(config.tones[0].value);
-  const [language, setLanguage] = useState<AiLanguage>('english');
+  const [language, setLanguage] = useState<AiLanguage>(
+    defaultLanguage === 'hi' ? 'hindi' : 'english'
+  );
   const [length, setLength] = useState<AiLength>('medium');
+  const [emojiLevel, setEmojiLevel] = useState<AiEmojiLevel>('subtle');
   const [context, setContext] = useState(defaultContext);
 
   const [suggestions, setSuggestions] = useState<string[]>([]);
@@ -179,6 +221,10 @@ export function AiAssistantPanel({
   const [error, setError] = useState('');
   const [copiedIndex, setCopiedIndex] = useState<number | null>(null);
   const [insertedIndex, setInsertedIndex] = useState<number | null>(null);
+
+  useEffect(() => {
+    setLanguage(defaultLanguage === 'hi' ? 'hindi' : 'english');
+  }, [defaultLanguage]);
 
   useEffect(() => {
     const nextConfig = CATEGORY_CONFIG[category];
@@ -210,8 +256,12 @@ export function AiAssistantPanel({
         tone,
         language,
         length,
+        emojiLevel,
         recipientName,
         relationship,
+        customRelationship,
+        occasion,
+        customOccasion,
         songTitle,
         songArtist,
         count: 3,
@@ -336,6 +386,13 @@ export function AiAssistantPanel({
               value={length}
               onChange={(e) => setLength(e.target.value as AiLength)}
               options={LENGTH_OPTIONS}
+            />
+            <SelectField
+              id={`ai-emoji-${category}`}
+              label="Emojis"
+              value={emojiLevel}
+              onChange={(e) => setEmojiLevel(e.target.value as AiEmojiLevel)}
+              options={EMOJI_OPTIONS}
             />
           </div>
 

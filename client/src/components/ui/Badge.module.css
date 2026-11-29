@@ -24,6 +24,11 @@
   color: #6b4e00;
 }
 
+.peach {
+  background-color: var(--pastel-peach);
+  color: #7c3818;
+}
+
 .mint {
   background-color: var(--pastel-mint);
   color: #12613b;

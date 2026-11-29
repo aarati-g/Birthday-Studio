@@ -1,9 +1,25 @@
-.page {
+.recipientShell {
+  position: relative;
+  min-height: 100vh;
   display: flex;
   flex-direction: column;
-  gap: 44px;
-  max-width: 920px;
-  margin: 0 auto;
+  padding-bottom: 56px;
+  background:
+    radial-gradient(circle at top left, var(--theme-bg-alt, #fff7eb), transparent 55%),
+    radial-gradient(circle at bottom right, var(--theme-surface-tinted, #fff0f6), transparent 55%),
+    var(--theme-bg, var(--bg-cream));
+  color: var(--theme-text, var(--ink-primary));
+  transition: background-color 320ms var(--ease-spring), color 240ms var(--ease-spring);
+}
+
+.errorStage {
+  max-width: 720px;
+  width: 100%;
+  margin: 40px auto;
+  padding: 0 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
 }
 
 .backPill {
@@ -15,32 +31,101 @@
 }
 
 .previewRibbon {
+  position: sticky;
+  top: 0;
+  z-index: 60;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 14px 18px;
-  border-radius: var(--radius-md);
+  padding: 12px 20px;
   background: linear-gradient(135deg, var(--pastel-butter), var(--pastel-lavender));
-  border: 1px solid rgba(122, 90, 248, 0.25);
+  border-bottom: 1px solid rgba(122, 90, 248, 0.25);
 }
 
 .ribbonCopy {
   display: flex;
   align-items: center;
-  gap: 10px;
-  font-size: 0.92rem;
+  gap: 8px;
+  font-size: 0.9rem;
 }
 
-.hero {
+.ribbonControls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.viewportSwitch {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: var(--radius-pill);
+  background-color: rgba(255, 255, 255, 0.72);
+  border: 1px solid var(--border-soft);
+}
+
+.vpBtn {
+  border: none;
+  background: transparent;
+  padding: 5px 11px;
+  border-radius: var(--radius-pill);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--ink-secondary);
+}
+
+.vpBtnActive {
+  background-color: var(--surface-white);
+  color: var(--ink-primary);
+  box-shadow: 0 2px 6px rgba(56, 36, 86, 0.1);
+}
+
+.experienceCanvas {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  transition: max-width 320ms var(--ease-spring);
+}
+
+.mobilePreviewFrame {
+  max-width: 400px;
+  margin: 22px auto 0;
+  border: 8px solid #261d33;
+  border-radius: 36px;
+  overflow-x: hidden;
+  background-color: var(--bg-cream);
+  box-shadow: 0 24px 60px rgba(38, 29, 51, 0.22);
+}
+
+.welcomeWrap {
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 14px 12px;
+}
+
+.storyFlow {
+  max-width: 940px;
+  margin: 0 auto;
+  padding: 24px 14px 36px;
+  display: flex;
+  flex-direction: column;
+  gap: 52px;
+}
+
+.celebrationHero {
   display: flex;
   justify-content: center;
+  animation: fadeSlideUp 520ms var(--ease-spring) both;
 }
 
-.heroPolaroid {
+.celebrationPolaroid {
   width: 100%;
-  max-width: 660px;
+  max-width: 680px;
 }
 
 .heroBadges {
@@ -49,189 +134,19 @@
   gap: 8px;
 }
 
-.heroTitle {
-  font-size: clamp(1.9rem, 4.5vw, 2.9rem);
-}
-
-.heroIntro {
-  font-size: 1.06rem;
-  color: var(--ink-secondary);
-  white-space: pre-line;
-}
-
-.chapter {
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-}
-
-.chapterTitle {
-  font-size: 1.7rem;
-  text-align: center;
-}
-
-.polaroidGrid {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 24px;
-}
-
-.momentTitle {
-  font-size: 1.25rem;
-}
-
-.momentCaption {
-  color: var(--ink-secondary);
-  font-size: 0.95rem;
-}
-
-.cardGrid {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 18px;
-}
-
-.jokeCard,
-.triviaCard {
-  background-color: var(--surface-white);
-  border: 1px solid var(--border-soft);
-  border-radius: var(--radius-lg);
-  padding: 22px;
-  box-shadow: var(--shadow-card);
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.jokeQuote {
-  font-family: var(--font-display);
-  font-size: 1.25rem;
-  font-weight: 700;
-}
-
-.jokeBackstory {
-  color: var(--ink-secondary);
-}
-
-.triviaTop {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  color: var(--accent-lavender);
-}
-
-.triviaTop h3 {
-  color: var(--ink-primary);
-  font-size: 1.15rem;
-}
-
-.triviaHint {
-  font-size: 0.88rem;
-  color: var(--ink-muted);
-}
-
-.triviaAnswer {
-  padding: 12px 14px;
-  border-radius: var(--radius-sm);
-  background-color: var(--pastel-mint);
-  color: #12613b;
-  font-weight: 700;
-}
-
-.songCard {
-  background: linear-gradient(135deg, var(--surface-tint-lavender), var(--surface-tint-pink));
-  border: 1px solid var(--border-soft);
-  border-radius: var(--radius-xl);
-  padding: 28px;
-  box-shadow: var(--shadow-card);
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-}
-
-.songIcon {
-  width: 54px;
-  height: 54px;
-  border-radius: 18px;
-  background-color: var(--surface-white);
-  color: var(--accent-pink);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.songBody {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 10px;
-}
-
-.songTitle {
-  font-size: 1.45rem;
-}
-
-.songNote {
-  color: var(--ink-secondary);
-}
-
-.songLink {
-  margin-top: 4px;
-}
-
-.envelopeCard {
-  background: linear-gradient(155deg, #fffdf4 0%, #ffeaf4 100%);
-  border: 2px solid rgba(238, 92, 148, 0.25);
-  border-radius: var(--radius-xl);
-  padding: 36px 24px;
-  box-shadow: var(--shadow-card);
-  text-align: center;
-}
-
-.envelopeClosed,
-.envelopeOpened {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 14px;
-  max-width: 560px;
-  margin: 0 auto;
-}
-
-.secretText {
-  font-size: 1.08rem;
-  line-height: 1.75;
-  white-space: pre-line;
+.celebrationTitle {
+  font-size: clamp(2rem, 5vw, 3.1rem);
   color: var(--ink-primary);
 }
 
-.signature {
-  font-family: var(--font-handwriting);
-  font-size: 1.75rem;
-  font-weight: 700;
-  color: var(--accent-pink-hover);
-}
-
-.foundationNote {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  padding: 22px;
-  border-radius: var(--radius-lg);
-  background-color: rgba(255, 255, 255, 0.78);
-  border: 1px dashed var(--border-strong);
+.celebrationSub {
   color: var(--ink-secondary);
+  font-size: 1.02rem;
 }
 
-@media (min-width: 680px) {
-  .polaroidGrid,
-  .cardGrid {
-    grid-template-columns: repeat(2, 1fr);
-  }
-
-  .songCard {
-    flex-direction: row;
-    align-items: center;
+@media (min-width: 720px) {
+  .storyFlow {
+    padding: 46px 24px 56px;
+    gap: 86px;
   }
 }

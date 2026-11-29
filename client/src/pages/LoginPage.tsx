@@ -72,7 +72,7 @@ export function LoginPage() {
           </Badge>
           <h1 className={styles.cardTitle}>Log in to your studio</h1>
           <p className={styles.cardSubtitle}>
-            Pick up right where you left off crafting your birthday surprises.
+            Pick up right where you left off crafting personal surprises that matter.
           </p>
         </div>
 
@@ -119,7 +119,7 @@ export function LoginPage() {
         </form>
 
         <p className={styles.switchText}>
-          New to Birthday Studio?{' '}
+          New to Surprise Studio?{' '}
           <Link to="/signup" className={styles.switchLink}>
             Create a free account
           </Link>
@@ -134,11 +134,11 @@ export function LoginPage() {
           caption="Every surprise stays private until you hit publish."
         >
           <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-            <span style={{ fontSize: '2rem' }}>🎈💌</span>
+            <span style={{ fontSize: '2rem' }}>✨💌</span>
             <h2 style={{ fontSize: '1.45rem' }}>Your projects, safely saved</h2>
             <p style={{ color: 'var(--ink-secondary)', fontSize: '0.95rem' }}>
-              Keep drafts for upcoming birthdays across the year and preview the exact
-              recipient experience anytime.
+              Keep drafts for milestones, thank-yous, or just-because notes and preview
+              the exact recipient experience anytime.
             </p>
           </div>
         </PolaroidCard>

@@ -16,17 +16,18 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 20px;
+  gap: 18px;
+  min-width: 0;
 }
 
 .headline {
-  font-size: clamp(2.25rem, 5vw, 3.6rem);
+  font-size: clamp(1.95rem, 5vw, 3.6rem);
   font-weight: 800;
   color: var(--ink-primary);
 }
 
 .subheadline {
-  font-size: 1.08rem;
+  font-size: 1.04rem;
   color: var(--ink-secondary);
   max-width: 54ch;
   line-height: 1.7;
@@ -34,9 +35,26 @@
 
 .ctaRow {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
+  width: 100%;
   gap: 12px;
   margin-top: 4px;
+}
+
+.ctaLink {
+  width: 100%;
+}
+
+@media (min-width: 540px) {
+  .ctaRow {
+    flex-direction: row;
+    flex-wrap: wrap;
+    width: auto;
+  }
+
+  .ctaLink {
+    width: auto;
+  }
 }
 
 .trustNotes {

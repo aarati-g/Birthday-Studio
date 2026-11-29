@@ -73,7 +73,8 @@ export function SignupPage() {
           </Badge>
           <h1 className={styles.cardTitle}>Create your account</h1>
           <p className={styles.cardSubtitle}>
-            Build personalized birthday pages with photos, inside jokes, and secret notes.
+            Build personalized keepsake pages with photos, inside jokes, music, and
+            secret notes — anytime, anywhere.
           </p>
         </div>
 
@@ -145,14 +146,14 @@ export function SignupPage() {
           tilt="left"
           tapeColor="lavender"
           tint="butter"
-          caption="Made for best friends, partners, siblings & parents."
+          caption="Made for partners, best friends, family & anyone special."
         >
           <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
             <span style={{ fontSize: '2rem' }}>📸🎶</span>
             <h2 style={{ fontSize: '1.45rem' }}>6 interactive story steps</h2>
             <p style={{ color: 'var(--ink-secondary)', fontSize: '0.95rem' }}>
-              Start with a recipient &amp; personal intro in under a minute, then craft each
-              surprise chapter at your own pace.
+              Choose any occasion — or just because — then craft each surprise chapter at
+              your own pace.
             </p>
           </div>
         </PolaroidCard>

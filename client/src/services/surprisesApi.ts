@@ -1,12 +1,15 @@
 import type {
+  Occasion,
   RecipientSurpriseView,
   Relationship,
   SectionKey,
   StorageStatus,
   SurpriseDetail,
+  SurpriseLanguage,
   SurpriseSection,
   SurpriseStatus,
   SurpriseSummary,
+  ThemeKey,
 } from '../types/api';
 import { apiRequest } from './apiClient';
 
@@ -18,8 +21,15 @@ export function createSurprise(payload: {
   title: string;
   recipientName: string;
   relationship: Relationship;
-  birthdayDate: string;
+  customRelationship?: string | null;
+  occasion?: Occasion;
+  customOccasion?: string | null;
+  language?: SurpriseLanguage;
+  surpriseDate?: string | null;
+  birthdayDate?: string;
   personalIntro: string;
+  finalMessage?: string | null;
+  themePreset?: ThemeKey | string;
 }): Promise<{ surprise: SurpriseDetail }> {
   return apiRequest<{ surprise: SurpriseDetail }>('/api/surprises', {
     method: 'POST',
@@ -41,10 +51,16 @@ export function updateSurprise(
     title: string;
     recipientName: string;
     relationship: Relationship;
+    customRelationship: string | null;
+    occasion: Occasion;
+    customOccasion: string | null;
+    language: SurpriseLanguage;
+    surpriseDate: string | null;
     birthdayDate: string;
     personalIntro: string;
+    finalMessage: string | null;
     status: SurpriseStatus;
-    themePreset: string;
+    themePreset: ThemeKey | string;
   }>
 ): Promise<{ surprise: SurpriseDetail }> {
   return apiRequest<{ surprise: SurpriseDetail }>(`/api/surprises/${id}`, {
@@ -91,6 +107,49 @@ export function getPublicSurprise(
   return apiRequest<{ surprise: RecipientSurpriseView }>(
     `/api/public/surprises/${encodeURIComponent(slug)}`
   );
+}
+
+export interface MediaAsset {
+  id: string;
+  surpriseId: string;
+  storageProvider: string;
+  storageKey: string;
+  url: string;
+  mimeType: string;
+  sizeBytes: number;
+  caption: string | null;
+  createdAt: string;
+}
+
+export function listSurpriseMedia(
+  surpriseId: string
+): Promise<{ assets: MediaAsset[] }> {
+  return apiRequest<{ assets: MediaAsset[] }>(`/api/surprises/${surpriseId}/media`);
+}
+
+export function uploadSurpriseMedia(
+  surpriseId: string,
+  file: File,
+  caption?: string
+): Promise<{ asset: MediaAsset }> {
+  const formData = new FormData();
+  formData.append('file', file);
+  if (caption?.trim()) {
+    formData.append('caption', caption.trim());
+  }
+  return apiRequest<{ asset: MediaAsset }>(`/api/surprises/${surpriseId}/media`, {
+    method: 'POST',
+    body: formData,
+  });
+}
+
+export function deleteSurpriseMedia(
+  surpriseId: string,
+  assetId: string
+): Promise<void> {
+  return apiRequest<void>(`/api/surprises/${surpriseId}/media/${assetId}`, {
+    method: 'DELETE',
+  });
 }
 
 export function requestMediaPresign(

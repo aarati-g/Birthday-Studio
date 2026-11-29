@@ -3,16 +3,20 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
+  max-width: 100%;
+  min-height: 42px;
   border: 2px solid transparent;
   border-radius: var(--radius-pill);
   font-weight: 700;
   letter-spacing: -0.01em;
+  text-align: center;
+  white-space: normal;
+  line-height: 1.25;
   transition:
     transform var(--transition-fast),
     box-shadow var(--transition-fast),
     background-color var(--transition-fast),
     border-color var(--transition-fast);
-  white-space: nowrap;
 }
 
 .button:hover:not(:disabled) {
@@ -48,14 +52,15 @@
 }
 
 .primary {
-  background: linear-gradient(135deg, var(--accent-pink), #f472b6);
-  color: #ffffff;
+  background: var(--theme-btn-bg, linear-gradient(135deg, var(--accent-pink), #f472b6));
+  color: var(--theme-btn-text, #ffffff);
   box-shadow: var(--shadow-button);
 }
 
 .primary:hover:not(:disabled) {
-  background: linear-gradient(135deg, var(--accent-pink-hover), #ec4899);
-  box-shadow: 0 10px 24px rgba(238, 92, 148, 0.34);
+  background: var(--theme-btn-bg, linear-gradient(135deg, var(--accent-pink-hover), #ec4899));
+  filter: brightness(0.96);
+  box-shadow: var(--shadow-button);
 }
 
 .secondary {

@@ -14,9 +14,11 @@
 .dialog {
   width: 100%;
   max-width: 440px;
+  max-height: 90dvh;
+  overflow-y: auto;
   background-color: var(--surface-white);
   border-radius: var(--radius-lg);
-  padding: 24px;
+  padding: 20px 16px;
   box-shadow: 0 24px 60px rgba(38, 29, 51, 0.25);
   border: 1px solid var(--border-soft);
   animation: popIn 220ms var(--ease-spring);

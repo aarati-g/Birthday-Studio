@@ -1,0 +1,188 @@
+.section {
+  opacity: 0;
+  transform: translateY(22px);
+  transition:
+    opacity 550ms var(--ease-spring),
+    transform 550ms var(--ease-spring);
+}
+
+.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.finaleCard {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius-xl);
+  padding: 36px 16px;
+  text-align: center;
+  background:
+    radial-gradient(circle at 18% 18%, var(--pastel-pink, rgba(255, 214, 232, 0.8)), transparent 48%),
+    radial-gradient(circle at 82% 20%, var(--pastel-lavender, rgba(229, 217, 248, 0.8)), transparent 48%),
+    radial-gradient(circle at 50% 90%, var(--pastel-butter, rgba(255, 240, 168, 0.75)), transparent 52%),
+    var(--theme-surface, #ffffff);
+  border: 1.5px solid rgba(255, 255, 255, 0.95);
+  box-shadow: var(--shadow-polaroid);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+
+.confettiLayer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.particleBase {
+  position: absolute;
+  top: -18px;
+  opacity: 0;
+}
+
+.confetti {
+  width: 10px;
+  height: 14px;
+  border-radius: 3px;
+  animation: confettiDrop 3.2s ease-out forwards;
+}
+
+.petals {
+  width: 13px;
+  height: 17px;
+  border-radius: 75% 25% 65% 35% / 60% 40% 60% 40%;
+  animation: petalGlide 4s ease-in-out forwards;
+}
+
+.hearts {
+  top: auto;
+  bottom: -16px;
+  background: transparent !important;
+  font-size: 1rem;
+  animation: heartFloatUp 3.6s ease-out forwards;
+}
+
+.sparkles {
+  background: transparent !important;
+  font-size: 1.05rem;
+  animation: sparkleDrift 3.4s ease-in-out forwards;
+}
+
+.c0 {
+  background-color: var(--accent-pink);
+}
+
+.c1 {
+  background-color: var(--accent-lavender);
+}
+
+.c2 {
+  background-color: var(--accent-butter, #f4b400);
+}
+
+.c3 {
+  background-color: var(--pastel-peach, #ffad87);
+}
+
+.c4 {
+  background-color: var(--theme-secondary, #5bc894);
+}
+
+.heartsRow {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--accent-pink);
+}
+
+.title {
+  position: relative;
+  z-index: 1;
+  font-size: clamp(2rem, 5vw, 3rem);
+}
+
+.message {
+  position: relative;
+  z-index: 1;
+  max-width: 52ch;
+  color: var(--ink-secondary);
+  font-size: 1.05rem;
+  line-height: 1.75;
+  white-space: pre-line;
+}
+
+.actions {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 6px;
+}
+
+@keyframes confettiDrop {
+  0% {
+    opacity: 0.95;
+    transform: translateY(0) rotate(0deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(340px) rotate(320deg);
+  }
+}
+
+@keyframes petalGlide {
+  0% {
+    opacity: 0.85;
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  50% {
+    opacity: 0.78;
+    transform: translate3d(18px, 160px, 0) rotate(120deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(-10px, 320px, 0) rotate(240deg);
+  }
+}
+
+@keyframes heartFloatUp {
+  0% {
+    opacity: 0.9;
+    transform: translateY(0) scale(0.85);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-300px) scale(1.2);
+  }
+}
+
+@keyframes sparkleDrift {
+  0% {
+    opacity: 0.9;
+    transform: translateY(0) scale(0.85);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(260px) scale(1.15);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .particleBase {
+    animation: none !important;
+    opacity: 0 !important;
+  }
+}
+
+@media (min-width: 720px) {
+  .finaleCard {
+    padding: 60px 44px;
+  }
+}

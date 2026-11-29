@@ -5,12 +5,13 @@ import { createAiRateLimitMiddleware } from '../middleware/rateLimit.js';
 import { validateBody } from '../middleware/validate.js';
 import {
   AI_CATEGORIES,
+  AI_EMOJI_LEVELS,
   AI_LANGUAGES,
   AI_LENGTHS,
   AI_TONES,
 } from '../services/aiPrompts.js';
 import { generateAiSuggestions } from '../services/geminiService.js';
-import { RELATIONSHIPS } from '../types/domain.js';
+import { OCCASIONS, RELATIONSHIPS } from '../types/domain.js';
 
 const generateAiSchema = z
   .object({
@@ -25,8 +26,12 @@ const generateAiSchema = z
     tone: z.enum(AI_TONES).default('heartfelt'),
     language: z.enum(AI_LANGUAGES).default('english'),
     length: z.enum(AI_LENGTHS).default('medium'),
+    emojiLevel: z.enum(AI_EMOJI_LEVELS).optional().default('subtle'),
     recipientName: z.string().trim().max(80).optional(),
     relationship: z.enum(RELATIONSHIPS).optional(),
+    customRelationship: z.string().trim().max(60).optional().nullable(),
+    occasion: z.enum(OCCASIONS).optional(),
+    customOccasion: z.string().trim().max(60).optional().nullable(),
     songTitle: z.string().trim().max(120).optional(),
     songArtist: z.string().trim().max(120).optional(),
     count: z.coerce.number().int().min(1).max(5).default(3),

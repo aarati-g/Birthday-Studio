@@ -117,17 +117,18 @@ describe('Gemini AI Integration', () => {
     expect(res.body.error.code).toBe('AI_NOT_CONFIGURED');
   });
 
-  it('builds natural prompts and generates structured suggestions for all 6 categories, languages, and tones', async () => {
+  it('builds natural prompts and generates structured suggestions for all categories, occasions, languages, and tones', async () => {
     const scenarios = [
-      { category: 'photo_captions', tone: 'cute', language: 'english', length: 'short' },
-      { category: 'shayari_poetry', tone: 'birthday', language: 'hindi', length: 'medium' },
-      { category: 'birthday_wishes', tone: 'heart_touching', language: 'urdu', length: 'long' },
-      { category: 'inside_jokes', tone: 'witty', language: 'hinglish', length: 'short' },
-      { category: 'friendship_messages', tone: 'reasons_special', language: 'english', length: 'medium' },
-      { category: 'song_descriptions', tone: 'nostalgic', language: 'english', length: 'medium' },
+      { category: 'photo_captions', tone: 'cute', language: 'english', length: 'short', occasion: 'Just Because' },
+      { category: 'shayari_poetry', tone: 'celebration', language: 'hindi', length: 'medium', occasion: 'Anniversary' },
+      { category: 'occasion_wishes', tone: 'heart_touching', language: 'urdu', length: 'long', occasion: 'Thank You' },
+      { category: 'birthday_wishes', tone: 'heart_touching', language: 'english', length: 'short', occasion: 'Birthday' },
+      { category: 'inside_jokes', tone: 'witty', language: 'hinglish', length: 'short', occasion: 'Friendship' },
+      { category: 'friendship_messages', tone: 'reasons_special', language: 'english', length: 'medium', occasion: 'Appreciation' },
+      { category: 'song_descriptions', tone: 'nostalgic', language: 'english', length: 'medium', occasion: 'Family Love' },
     ] as const;
 
-    expect(AI_CATEGORIES).toHaveLength(6);
+    expect(AI_CATEGORIES).toHaveLength(7);
 
     for (const s of scenarios) {
       const adapter: GeminiClientAdapter = {
@@ -152,18 +153,30 @@ describe('Gemini AI Integration', () => {
         length: s.length,
         recipientName: 'Aarav',
         relationship: 'Best Friend' as const,
+        occasion: s.occasion,
         songTitle: 'Yellow',
         songArtist: 'Coldplay',
         count: 3,
       };
 
-      const prompts = buildAiPrompts(input);
+      const prompts = buildAiPrompts({
+        ...input,
+        emojiLevel: s.language === 'hindi' ? 'expressive' : 'subtle',
+        customRelationship: 'Mentor',
+      });
+      if (s.occasion !== 'Birthday') {
+        expect(prompts.systemInstruction).toMatch(/Do NOT say "Happy Birthday"/i);
+      }
       if (s.language === 'hindi') {
         expect(prompts.systemInstruction).toMatch(/Devanagari/i);
+        expect(prompts.systemInstruction).toMatch(/expressive/i);
       }
       if (s.language === 'urdu') {
         expect(prompts.systemInstruction).toMatch(/Urdu/i);
       }
+
+      const noEmojiPrompt = buildAiPrompts({ ...input, emojiLevel: 'none' });
+      expect(noEmojiPrompt.systemInstruction).toMatch(/Do NOT include any emojis/i);
 
       const result = await generateAiSuggestions(input, adapter);
       expect(result.suggestions).toHaveLength(3);

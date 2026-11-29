@@ -1,0 +1,141 @@
+.stage {
+  position: relative;
+  min-height: calc(100dvh - 32px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px 12px;
+  overflow: hidden;
+  border-radius: var(--radius-xl);
+  background:
+    radial-gradient(circle at 18% 20%, rgba(255, 214, 232, 0.85), transparent 46%),
+    radial-gradient(circle at 84% 24%, rgba(229, 217, 248, 0.85), transparent 44%),
+    radial-gradient(circle at 50% 85%, rgba(255, 226, 209, 0.78), transparent 50%),
+    linear-gradient(160deg, var(--bg-cream) 0%, #fff7ea 100%);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  box-shadow: var(--shadow-card);
+}
+
+.decorLayer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.floatingHeart {
+  position: absolute;
+  color: var(--accent-pink);
+  opacity: 0.42;
+  animation: driftFloat 6.5s ease-in-out infinite;
+}
+
+.h1 {
+  top: 12%;
+  left: 10%;
+  animation-delay: 0s;
+}
+
+.h2 {
+  top: 22%;
+  right: 12%;
+  color: var(--accent-lavender);
+  animation-delay: 1.2s;
+}
+
+.h3 {
+  bottom: 18%;
+  left: 14%;
+  color: var(--accent-butter);
+  opacity: 0.65;
+  animation-delay: 2.1s;
+}
+
+.h4 {
+  top: 48%;
+  right: 8%;
+  color: var(--accent-pink);
+  animation-delay: 0.7s;
+}
+
+.h5 {
+  bottom: 14%;
+  right: 16%;
+  color: var(--accent-lavender);
+  animation-delay: 2.9s;
+}
+
+.card {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 620px;
+  text-align: center;
+  background-color: rgba(255, 255, 255, 0.86);
+  backdrop-filter: blur(10px);
+  border: 1.5px solid rgba(255, 255, 255, 0.95);
+  border-radius: var(--radius-xl);
+  padding: 32px 16px;
+  box-shadow: var(--shadow-polaroid);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  animation: welcomePop 650ms var(--ease-spring) both;
+}
+
+.recipientName {
+  font-size: clamp(2.1rem, 8vw, 4.4rem);
+  font-weight: 800;
+  color: var(--ink-primary);
+  line-height: 1.08;
+  max-width: 100%;
+}
+
+.subtitle {
+  font-family: var(--font-handwriting);
+  font-size: clamp(1.45rem, 4vw, 2.2rem);
+  font-weight: 700;
+  color: var(--accent-pink-hover);
+}
+
+.ctaWrap {
+  margin-top: 8px;
+  max-width: 100%;
+}
+
+.openBtn {
+  padding: 14px 24px;
+  font-size: 1rem;
+}
+
+.hint {
+  font-size: 0.86rem;
+  color: var(--ink-muted);
+}
+
+@keyframes driftFloat {
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+  }
+  50% {
+    transform: translateY(-16px) scale(1.08);
+  }
+}
+
+@keyframes welcomePop {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (min-width: 680px) {
+  .card {
+    padding: 54px 44px;
+  }
+}

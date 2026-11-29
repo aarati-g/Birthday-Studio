@@ -6,11 +6,14 @@ import {
   Check,
   CheckCircle2,
   Copy,
+  ExternalLink,
   Eye,
+  EyeOff,
   HeartHandshake,
   Laugh,
   Lock,
   Music,
+  Play,
   Plus,
   Quote,
   Sparkles,
@@ -20,41 +23,49 @@ import {
 import { ApiClientError } from '../services/apiClient';
 import * as surprisesApi from '../services/surprisesApi';
 import {
+  OCCASIONS,
   RELATIONSHIPS,
+  SURPRISE_LANGUAGES,
+  type Occasion,
   type Relationship,
   type SectionKey,
   type StorageStatus,
   type SurpriseDetail,
+  type SurpriseLanguage,
   type SurpriseSection,
+  type ThemeKey,
 } from '../types/api';
+import {
+  inferMusicProvider,
+  isSafeHttpUrl,
+  validateSongUrl,
+  type MusicProviderChoice,
+} from '../utils/musicEmbed';
+import { getOccasionBadgeLabel } from '../utils/occasionCopy';
+import {
+  getDefaultThemeForRelationship,
+  resolveSurpriseTheme,
+} from '../utils/themeConfig';
 import { AiAssistantPanel } from '../components/ai/AiAssistantPanel';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
 import { InputField, SelectField, TextareaField } from '../components/ui/FormFields';
 import { ErrorBanner, LoadingState } from '../components/ui/StateFeedback';
+import { ThemePicker } from '../components/ui/ThemePicker';
 import styles from './SurpriseEditorPage.module.css';
+
+import type {
+  InsideJokeItem,
+  PhotoMemoryItem,
+  TimelineMomentItem,
+  TriviaQuestionItem,
+} from '../types/experience';
 
 type EditorStepId = 'details' | SectionKey;
 
-interface MomentItem {
-  id: string;
-  title: string;
-  dateLabel: string;
-  caption: string;
-}
-
-interface JokeItem {
-  id: string;
-  punchline: string;
-  backstory: string;
-}
-
-interface QuestionItem {
-  id: string;
-  question: string;
-  answer: string;
-  hint: string;
-}
+type MomentItem = TimelineMomentItem;
+type JokeItem = InsideJokeItem;
+type QuestionItem = TriviaQuestionItem;
 
 const STEP_META: ReadonlyArray<{
   id: EditorStepId;
@@ -63,11 +74,11 @@ const STEP_META: ReadonlyArray<{
 }> = [
   { id: 'details', label: 'Surprise Details', shortLabel: 'Details' },
   { id: 'photo_memories', label: 'Photo Memories', shortLabel: 'Photos' },
-  { id: 'captions_moments', label: 'Captions & Moments', shortLabel: 'Moments' },
+  { id: 'captions_moments', label: 'Timeline & Moments', shortLabel: 'Moments' },
   { id: 'inside_jokes', label: 'Inside Jokes', shortLabel: 'Jokes' },
-  { id: 'friendship_facts', label: 'Facts & Q&A', shortLabel: 'Q&A' },
+  { id: 'friendship_facts', label: 'Facts & Quiz', shortLabel: 'Quiz' },
   { id: 'dedicated_song', label: 'Dedicated Song', shortLabel: 'Song' },
-  { id: 'secret_message', label: 'Secret Message', shortLabel: 'Secret' },
+  { id: 'secret_message', label: 'Secret Letter', shortLabel: 'Letter' },
 ];
 
 function stepIcon(id: EditorStepId) {
@@ -111,8 +122,10 @@ export function SurpriseEditorPage() {
   const [uploadCheckMessage, setUploadCheckMessage] = useState('');
   const [uploadCheckIsError, setUploadCheckIsError] = useState(false);
   const [isCheckingUpload, setIsCheckingUpload] = useState(false);
+  const [isManualTheme, setIsManualTheme] = useState(false);
 
-  const autosaveTimerRef = useRef<number | null>(null);
+  const autosaveTimersRef = useRef<Map<string, number>>(new Map());
+  const pendingSavesRef = useRef<Map<string, () => Promise<void>>>(new Map());
 
   const fetchEditorData = useCallback(async () => {
     if (!id) return;
@@ -122,6 +135,13 @@ export function SurpriseEditorPage() {
       const res = await surprisesApi.getSurprise(id);
       setSurprise(res.surprise);
       setStorage(res.storage);
+      const resolvedTheme = resolveSurpriseTheme(
+        res.surprise.themePreset,
+        res.surprise.relationship
+      );
+      setIsManualTheme(
+        resolvedTheme.key !== getDefaultThemeForRelationship(res.surprise.relationship)
+      );
     } catch (err) {
       if (err instanceof ApiClientError) {
         setLoadError(err.message);
@@ -135,23 +155,33 @@ export function SurpriseEditorPage() {
 
   useEffect(() => {
     fetchEditorData();
+    const timers = autosaveTimersRef.current;
     return () => {
-      if (autosaveTimerRef.current) {
-        window.clearTimeout(autosaveTimerRef.current);
+      for (const timer of timers.values()) {
+        window.clearTimeout(timer);
       }
+      timers.clear();
     };
   }, [fetchEditorData]);
 
-  const scheduleAutosave = useCallback((fn: () => Promise<void>) => {
-    if (autosaveTimerRef.current) {
-      window.clearTimeout(autosaveTimerRef.current);
+  const scheduleAutosave = useCallback((scope: string, fn: () => Promise<void>) => {
+    const existingTimer = autosaveTimersRef.current.get(scope);
+    if (existingTimer) {
+      window.clearTimeout(existingTimer);
     }
+    pendingSavesRef.current.set(scope, fn);
     setSaveState('saving');
     setSaveError('');
-    autosaveTimerRef.current = window.setTimeout(async () => {
+    const timer = window.setTimeout(async () => {
+      autosaveTimersRef.current.delete(scope);
+      const task = pendingSavesRef.current.get(scope);
+      pendingSavesRef.current.delete(scope);
+      if (!task) return;
       try {
-        await fn();
-        setSaveState('saved');
+        await task();
+        if (pendingSavesRef.current.size === 0) {
+          setSaveState('saved');
+        }
       } catch (err) {
         setSaveState('error');
         if (err instanceof ApiClientError) {
@@ -161,6 +191,22 @@ export function SurpriseEditorPage() {
         }
       }
     }, 550);
+    autosaveTimersRef.current.set(scope, timer);
+  }, []);
+
+  const flushPendingSaves = useCallback(async () => {
+    const entries = Array.from(pendingSavesRef.current.entries());
+    for (const [scope] of entries) {
+      const timer = autosaveTimersRef.current.get(scope);
+      if (timer) {
+        window.clearTimeout(timer);
+        autosaveTimersRef.current.delete(scope);
+      }
+    }
+    for (const [scope, task] of entries) {
+      pendingSavesRef.current.delete(scope);
+      await task();
+    }
   }, []);
 
   const currentSection: SurpriseSection | undefined = useMemo(() => {
@@ -168,31 +214,63 @@ export function SurpriseEditorPage() {
     return surprise.sections.find((s) => s.sectionKey === activeStep);
   }, [surprise, activeStep]);
 
-  function updateDetailsField<
-    K extends 'title' | 'recipientName' | 'relationship' | 'birthdayDate' | 'personalIntro',
-  >(field: K, value: SurpriseDetail[K]) {
+  function updateDetailsFields(patch: Partial<SurpriseDetail>) {
     if (!surprise || !id) return;
-    const next = { ...surprise, [field]: value };
+    const next: SurpriseDetail = {
+      ...surprise,
+      ...patch,
+      ...('surpriseDate' in patch
+        ? { birthdayDate: typeof patch.surpriseDate === 'string' ? patch.surpriseDate : '' }
+        : {}),
+    };
     setSurprise(next);
 
     if (
       next.title.trim().length < 2 ||
       !next.recipientName.trim() ||
-      !next.birthdayDate ||
       next.personalIntro.trim().length < 10
     ) {
       return;
     }
 
-    scheduleAutosave(async () => {
+    scheduleAutosave('details', async () => {
       await surprisesApi.updateSurprise(id, {
         title: next.title,
         recipientName: next.recipientName,
         relationship: next.relationship,
-        birthdayDate: next.birthdayDate,
+        customRelationship:
+          next.relationship === 'Custom' || next.relationship === 'Other'
+            ? next.customRelationship?.trim() || null
+            : null,
+        occasion: next.occasion,
+        customOccasion:
+          next.occasion === 'Custom Occasion'
+            ? next.customOccasion?.trim() || null
+            : null,
+        language: next.language,
+        surpriseDate: next.surpriseDate?.trim() || null,
         personalIntro: next.personalIntro,
+        finalMessage: next.finalMessage?.trim() || null,
+        themePreset: next.themePreset,
       });
     });
+  }
+
+  function updateDetailsField<
+    K extends
+      | 'title'
+      | 'recipientName'
+      | 'relationship'
+      | 'customRelationship'
+      | 'occasion'
+      | 'customOccasion'
+      | 'language'
+      | 'surpriseDate'
+      | 'personalIntro'
+      | 'finalMessage'
+      | 'themePreset',
+  >(field: K, value: SurpriseDetail[K]) {
+    updateDetailsFields({ [field]: value } as Partial<SurpriseDetail>);
   }
 
   function updateSectionContent(
@@ -216,7 +294,7 @@ export function SurpriseEditorPage() {
       completedSections: completedCount,
     });
 
-    scheduleAutosave(async () => {
+    scheduleAutosave(sectionKey, async () => {
       await surprisesApi.updateSurpriseSection(id, sectionKey, {
         content,
         isCompleted: nextCompleted,
@@ -230,6 +308,7 @@ export function SurpriseEditorPage() {
     setSaveState('saving');
     setSaveError('');
     try {
+      await flushPendingSaves();
       const res = await surprisesApi.updateSurprise(id, { status: nextStatus });
       setSurprise(res.surprise);
       setSaveState('saved');
@@ -283,21 +362,56 @@ export function SurpriseEditorPage() {
 
     setIsCheckingUpload(true);
     try {
-      await surprisesApi.requestMediaPresign(id, {
-        fileName: file.name,
-        mimeType: file.type,
-        sizeBytes: file.size,
+      const { asset } = await surprisesApi.uploadSurpriseMedia(id, file);
+
+      const photoSec = surprise?.sections.find((s) => s.sectionKey === 'photo_memories');
+      const currentPhotos = Array.isArray(photoSec?.content?.photos)
+        ? (photoSec.content.photos as PhotoMemoryItem[])
+        : [];
+      const nextContent = {
+        ...(photoSec?.content ?? {}),
+        photos: [
+          ...currentPhotos,
+          {
+            id: asset.id,
+            assetId: asset.id,
+            url: asset.url,
+            caption: '',
+            dateLabel: '',
+          },
+        ],
+      };
+
+      // Persist section immediately so refreshing the page preserves the uploaded photo
+      await surprisesApi.updateSurpriseSection(id, 'photo_memories', {
+        content: nextContent,
+        isCompleted: photoSec?.isCompleted ?? true,
       });
+
+      if (surprise) {
+        const nextSections = surprise.sections.map((s) =>
+          s.sectionKey === 'photo_memories'
+            ? { ...s, content: nextContent, isCompleted: photoSec?.isCompleted ?? true }
+            : s
+        );
+        setSurprise({
+          ...surprise,
+          sections: nextSections,
+          completedSections: nextSections.filter((s) => s.isCompleted).length,
+        });
+      }
+
+      setSaveState('saved');
       setUploadCheckIsError(false);
-      setUploadCheckMessage(
-        `Validated "${file.name}" and generated signed upload instructions from cloud storage.`
-      );
+      setUploadCheckMessage(`Uploaded "${file.name}" to Cloudinary and saved to your surprise!`);
     } catch (err) {
       setUploadCheckIsError(true);
       setUploadCheckMessage(
         err instanceof ApiClientError
           ? err.message
-          : 'Could not prepare cloud upload for this image.'
+          : err instanceof Error
+            ? err.message
+            : 'Could not upload this image.'
       );
     } finally {
       setIsCheckingUpload(false);
@@ -341,6 +455,9 @@ export function SurpriseEditorPage() {
             <h1 className={styles.editorTitle}>{surprise.title}</h1>
             <Badge tone={isPublished ? 'mint' : 'butter'}>
               {isPublished ? 'Published' : 'Draft'}
+            </Badge>
+            <Badge tone="pink">
+              {getOccasionBadgeLabel(surprise.occasion, surprise.customOccasion)}
             </Badge>
             <span className={styles.saveBadge} aria-live="polite">
               {saveState === 'saving'
@@ -420,8 +537,8 @@ export function SurpriseEditorPage() {
                 <div>
                   <h2 className={styles.panelTitle}>Surprise Details</h2>
                   <p className={styles.panelDesc}>
-                    Update the recipient details and opening birthday wish. Edits autosave
-                    automatically.
+                    Update the recipient details, occasion, and opening message. Edits
+                    autosave automatically.
                   </p>
                 </div>
               </div>
@@ -446,18 +563,96 @@ export function SurpriseEditorPage() {
                     id="edit-relationship"
                     label="Relationship"
                     value={surprise.relationship}
-                    onChange={(e) =>
-                      updateDetailsField('relationship', e.target.value as Relationship)
-                    }
+                    onChange={(e) => {
+                      const nextRel = e.target.value as Relationship;
+                      if (!isManualTheme) {
+                        updateDetailsFields({
+                          relationship: nextRel,
+                          themePreset: getDefaultThemeForRelationship(nextRel),
+                        });
+                      } else {
+                        updateDetailsField('relationship', nextRel);
+                      }
+                    }}
                     options={RELATIONSHIPS.map((rel) => ({ value: rel, label: rel }))}
+                  />
+                </div>
+                {(surprise.relationship === 'Custom' || surprise.relationship === 'Other') && (
+                  <InputField
+                    id="edit-custom-relationship"
+                    label="Custom relationship label"
+                    placeholder="e.g. Mentor, Grandmother, Soul Sister"
+                    value={surprise.customRelationship ?? ''}
+                    onChange={(e) =>
+                      updateDetailsField('customRelationship', e.target.value || null)
+                    }
+                    maxLength={60}
+                  />
+                )}
+                <div className={styles.twoCol}>
+                  <SelectField
+                    id="edit-occasion"
+                    label="Surprise type / occasion"
+                    value={surprise.occasion ?? 'Just Because'}
+                    onChange={(e) =>
+                      updateDetailsField('occasion', e.target.value as Occasion)
+                    }
+                    options={OCCASIONS.map((occ) => ({ value: occ, label: occ }))}
+                  />
+                  <SelectField
+                    id="edit-language"
+                    label="Experience language"
+                    value={surprise.language ?? 'en'}
+                    onChange={(e) =>
+                      updateDetailsField('language', e.target.value as SurpriseLanguage)
+                    }
+                    options={SURPRISE_LANGUAGES.map((lang) => ({
+                      value: lang,
+                      label: lang === 'hi' ? 'हिंदी (Hindi)' : 'English',
+                    }))}
+                    hint="Updates recipient headings, buttons, and default AI language."
                   />
                 </div>
                 <InputField
                   id="edit-date"
-                  label="Birthday date"
+                  label="Surprise date (optional)"
                   type="date"
-                  value={surprise.birthdayDate}
-                  onChange={(e) => updateDetailsField('birthdayDate', e.target.value)}
+                  value={surprise.surpriseDate ?? surprise.birthdayDate ?? ''}
+                  onChange={(e) =>
+                    updateDetailsField('surpriseDate', e.target.value || null)
+                  }
+                  hint="Optional — leave blank for anytime surprises."
+                />
+                {surprise.occasion === 'Custom Occasion' && (
+                  <InputField
+                    id="edit-custom-occasion"
+                    label="Custom occasion name"
+                    placeholder="e.g. Graduation, Housewarming"
+                    value={surprise.customOccasion ?? ''}
+                    onChange={(e) =>
+                      updateDetailsField('customOccasion', e.target.value || null)
+                    }
+                    maxLength={60}
+                  />
+                )}
+                <ThemePicker
+                  relationship={surprise.relationship}
+                  selectedTheme={
+                    resolveSurpriseTheme(surprise.themePreset, surprise.relationship).key
+                  }
+                  language={surprise.language ?? 'en'}
+                  isManualOverride={isManualTheme}
+                  onSelectTheme={(themeKey: ThemeKey) => {
+                    setIsManualTheme(true);
+                    updateDetailsField('themePreset', themeKey);
+                  }}
+                  onResetToSuggested={() => {
+                    setIsManualTheme(false);
+                    updateDetailsField(
+                      'themePreset',
+                      getDefaultThemeForRelationship(surprise.relationship)
+                    );
+                  }}
                 />
                 <TextareaField
                   id="edit-intro"
@@ -468,10 +663,14 @@ export function SurpriseEditorPage() {
                 />
 
                 <AiAssistantPanel
-                  categories={['birthday_wishes', 'shayari_poetry', 'friendship_messages']}
-                  defaultCategory="birthday_wishes"
+                  categories={['occasion_wishes', 'shayari_poetry', 'friendship_messages']}
+                  defaultCategory="occasion_wishes"
                   recipientName={surprise.recipientName}
                   relationship={surprise.relationship}
+                  customRelationship={surprise.customRelationship}
+                  occasion={surprise.occasion}
+                  customOccasion={surprise.customOccasion}
+                  defaultLanguage={surprise.language ?? 'en'}
                   insertLabel="Use as Personal Intro"
                   onInsert={(text) => updateDetailsField('personalIntro', text)}
                 />
@@ -480,106 +679,24 @@ export function SurpriseEditorPage() {
           )}
 
           {currentSection && activeStep === 'photo_memories' && (
-            <div className={styles.panelInner}>
-              <div className={styles.panelHeader}>
-                <div>
-                  <h2 className={styles.panelTitle}>{currentSection.title}</h2>
-                  <p className={styles.panelDesc}>
-                    Add a welcome note or Polaroid caption for your gallery and validate
-                    photos for cloud upload.
-                  </p>
-                </div>
-                <Button
-                  variant={currentSection.isCompleted ? 'secondary' : 'ghost'}
-                  size="sm"
-                  onClick={() =>
-                    updateSectionContent(
-                      'photo_memories',
-                      currentSection.content,
-                      !currentSection.isCompleted
-                    )
-                  }
-                >
-                  {currentSection.isCompleted ? 'Step Ready ✓' : 'Mark Step Ready'}
-                </Button>
-              </div>
-
-              <TextareaField
-                id="photo-intro-note"
-                label="Gallery intro note / featured caption"
-                placeholder="e.g. A few snapshots from our favorite adventures together..."
-                value={String(currentSection.content.introNote ?? '')}
-                onChange={(e) =>
-                  updateSectionContent('photo_memories', {
-                    ...currentSection.content,
-                    introNote: e.target.value,
-                  })
-                }
-              />
-
-              <AiAssistantPanel
-                categories={['photo_captions', 'shayari_poetry']}
-                defaultCategory="photo_captions"
-                recipientName={surprise.recipientName}
-                relationship={surprise.relationship}
-                insertLabel="Use as Gallery Note"
-                onInsert={(text) =>
-                  updateSectionContent('photo_memories', {
-                    ...currentSection.content,
-                    introNote: text,
-                  })
-                }
-              />
-
-              <div className={styles.storageBox}>
-                <div className={styles.storageHeader}>
-                  <UploadCloud size={20} />
-                  <div>
-                    <h3>Cloud Photo Storage</h3>
-                    <p>
-                      Provider status:{' '}
-                      <strong>
-                        {storage?.configured
-                          ? `${storage.provider} connected`
-                          : 'Waiting for cloud storage env configuration'}
-                      </strong>{' '}
-                      (JPEG, PNG, WebP up to{' '}
-                      {((storage?.maxSizeBytes ?? 5 * 1024 * 1024) / (1024 * 1024)).toFixed(0)}{' '}
-                      MB).
-                    </p>
-                  </div>
-                </div>
-
-                <label className={styles.fileDrop}>
-                  <input
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp"
-                    disabled={isCheckingUpload}
-                    onChange={(e) => {
-                      const file = e.target.files?.[0];
-                      handleValidateAndPresignFile(file);
-                      e.target.value = '';
-                    }}
-                  />
-                  <span>
-                    {isCheckingUpload
-                      ? 'Checking upload validation...'
-                      : 'Select an image to validate & test cloud presign'}
-                  </span>
-                </label>
-
-                {uploadCheckMessage && (
-                  <p
-                    className={
-                      uploadCheckIsError ? styles.uploadError : styles.uploadSuccess
-                    }
-                    role={uploadCheckIsError ? 'alert' : 'status'}
-                  >
-                    {uploadCheckMessage}
-                  </p>
-                )}
-              </div>
-            </div>
+            <PhotoMemoriesEditor
+              surpriseId={surprise.id}
+              section={currentSection}
+              recipientName={surprise.recipientName}
+              relationship={surprise.relationship}
+              customRelationship={surprise.customRelationship}
+              occasion={surprise.occasion}
+              customOccasion={surprise.customOccasion}
+              language={surprise.language ?? 'en'}
+              storage={storage}
+              isCheckingUpload={isCheckingUpload}
+              uploadCheckMessage={uploadCheckMessage}
+              uploadCheckIsError={uploadCheckIsError}
+              onSelectFile={handleValidateAndPresignFile}
+              onUpdate={(content, isCompleted) =>
+                updateSectionContent('photo_memories', content, isCompleted)
+              }
+            />
           )}
 
           {currentSection && activeStep === 'captions_moments' && (
@@ -587,6 +704,10 @@ export function SurpriseEditorPage() {
               section={currentSection}
               recipientName={surprise.recipientName}
               relationship={surprise.relationship}
+              customRelationship={surprise.customRelationship}
+              occasion={surprise.occasion}
+              customOccasion={surprise.customOccasion}
+              language={surprise.language ?? 'en'}
               onUpdate={(content, isCompleted) =>
                 updateSectionContent('captions_moments', content, isCompleted)
               }
@@ -598,6 +719,10 @@ export function SurpriseEditorPage() {
               section={currentSection}
               recipientName={surprise.recipientName}
               relationship={surprise.relationship}
+              customRelationship={surprise.customRelationship}
+              occasion={surprise.occasion}
+              customOccasion={surprise.customOccasion}
+              language={surprise.language ?? 'en'}
               onUpdate={(content, isCompleted) =>
                 updateSectionContent('inside_jokes', content, isCompleted)
               }
@@ -609,6 +734,10 @@ export function SurpriseEditorPage() {
               section={currentSection}
               recipientName={surprise.recipientName}
               relationship={surprise.relationship}
+              customRelationship={surprise.customRelationship}
+              occasion={surprise.occasion}
+              customOccasion={surprise.customOccasion}
+              language={surprise.language ?? 'en'}
               onUpdate={(content, isCompleted) =>
                 updateSectionContent('friendship_facts', content, isCompleted)
               }
@@ -616,99 +745,18 @@ export function SurpriseEditorPage() {
           )}
 
           {currentSection && activeStep === 'dedicated_song' && (
-            <div className={styles.panelInner}>
-              <div className={styles.panelHeader}>
-                <div>
-                  <h2 className={styles.panelTitle}>{currentSection.title}</h2>
-                  <p className={styles.panelDesc}>
-                    Pick a song that reminds you of them and add a music streaming link.
-                  </p>
-                </div>
-                <Button
-                  variant={currentSection.isCompleted ? 'secondary' : 'ghost'}
-                  size="sm"
-                  onClick={() =>
-                    updateSectionContent(
-                      'dedicated_song',
-                      currentSection.content,
-                      !currentSection.isCompleted
-                    )
-                  }
-                >
-                  {currentSection.isCompleted ? 'Step Ready ✓' : 'Mark Step Ready'}
-                </Button>
-              </div>
-
-              <div className={styles.formStack}>
-                <div className={styles.twoCol}>
-                  <InputField
-                    id="song-title"
-                    label="Song title"
-                    placeholder="e.g. Golden Hour"
-                    value={String(currentSection.content.songTitle ?? '')}
-                    onChange={(e) =>
-                      updateSectionContent('dedicated_song', {
-                        ...currentSection.content,
-                        songTitle: e.target.value,
-                      })
-                    }
-                  />
-                  <InputField
-                    id="song-artist"
-                    label="Artist"
-                    placeholder="e.g. JVKE"
-                    value={String(currentSection.content.artist ?? '')}
-                    onChange={(e) =>
-                      updateSectionContent('dedicated_song', {
-                        ...currentSection.content,
-                        artist: e.target.value,
-                      })
-                    }
-                  />
-                </div>
-                <InputField
-                  id="song-url"
-                  label="Music link (Spotify, Apple Music, or YouTube)"
-                  type="url"
-                  placeholder="https://open.spotify.com/track/..."
-                  value={String(currentSection.content.musicUrl ?? '')}
-                  onChange={(e) =>
-                    updateSectionContent('dedicated_song', {
-                      ...currentSection.content,
-                      musicUrl: e.target.value,
-                    })
-                  }
-                />
-                <TextareaField
-                  id="song-note"
-                  label="Why this song?"
-                  placeholder="Tell them the memory attached to this track..."
-                  value={String(currentSection.content.dedicationNote ?? '')}
-                  onChange={(e) =>
-                    updateSectionContent('dedicated_song', {
-                      ...currentSection.content,
-                      dedicationNote: e.target.value,
-                    })
-                  }
-                />
-
-                <AiAssistantPanel
-                  categories={['song_descriptions']}
-                  defaultCategory="song_descriptions"
-                  recipientName={surprise.recipientName}
-                  relationship={surprise.relationship}
-                  songTitle={String(currentSection.content.songTitle ?? '')}
-                  songArtist={String(currentSection.content.artist ?? '')}
-                  insertLabel="Use as Song Note"
-                  onInsert={(text) =>
-                    updateSectionContent('dedicated_song', {
-                      ...currentSection.content,
-                      dedicationNote: text,
-                    })
-                  }
-                />
-              </div>
-            </div>
+            <DedicatedSongEditor
+              section={currentSection}
+              recipientName={surprise.recipientName}
+              relationship={surprise.relationship}
+              customRelationship={surprise.customRelationship}
+              occasion={surprise.occasion}
+              customOccasion={surprise.customOccasion}
+              language={surprise.language ?? 'en'}
+              onUpdate={(content, isCompleted) =>
+                updateSectionContent('dedicated_song', content, isCompleted)
+              }
+            />
           )}
 
           {currentSection && activeStep === 'secret_message' && (
@@ -717,7 +765,7 @@ export function SurpriseEditorPage() {
                 <div>
                   <h2 className={styles.panelTitle}>{currentSection.title}</h2>
                   <p className={styles.panelDesc}>
-                    Write a sealed birthday letter they unlock at the very end of their
+                    Write a sealed secret letter they unlock at the very end of their
                     surprise.
                   </p>
                 </div>
@@ -740,7 +788,7 @@ export function SurpriseEditorPage() {
                 <InputField
                   id="secret-prompt"
                   label="Envelope label"
-                  placeholder="e.g. Tap to open your birthday letter"
+                  placeholder="e.g. One last thing, just for you..."
                   value={String(currentSection.content.unlockPrompt ?? '')}
                   onChange={(e) =>
                     updateSectionContent('secret_message', {
@@ -752,7 +800,7 @@ export function SurpriseEditorPage() {
                 <TextareaField
                   id="secret-body"
                   label="Secret message"
-                  placeholder="Write everything you want them to remember on their birthday..."
+                  placeholder="Write everything you want them to hold onto forever..."
                   value={String(currentSection.content.message ?? '')}
                   onChange={(e) =>
                     updateSectionContent('secret_message', {
@@ -763,10 +811,14 @@ export function SurpriseEditorPage() {
                 />
 
                 <AiAssistantPanel
-                  categories={['birthday_wishes', 'shayari_poetry', 'friendship_messages']}
-                  defaultCategory="birthday_wishes"
+                  categories={['occasion_wishes', 'shayari_poetry', 'friendship_messages']}
+                  defaultCategory="occasion_wishes"
                   recipientName={surprise.recipientName}
                   relationship={surprise.relationship}
+                  customRelationship={surprise.customRelationship}
+                  occasion={surprise.occasion}
+                  customOccasion={surprise.customOccasion}
+                  defaultLanguage={surprise.language ?? 'en'}
                   insertLabel="Use in Secret Message"
                   onInsert={(text) =>
                     updateSectionContent('secret_message', {
@@ -788,6 +840,24 @@ export function SurpriseEditorPage() {
                     })
                   }
                 />
+
+                <div className={styles.finalSectionBox}>
+                  <TextareaField
+                    id="custom-final-message"
+                    label="Custom final celebration message (optional)"
+                    placeholder={
+                      surprise.language === 'hi'
+                        ? 'उदा. हर ख़ुशी आपके कदम चूमे। आप हमारे लिए सबसे ख़ास हैं ❤️'
+                        : 'Optional: write a custom closing note for the final screen, or leave blank for the automatic occasion & language message...'
+                    }
+                    value={surprise.finalMessage ?? ''}
+                    onChange={(e) =>
+                      updateDetailsField('finalMessage', e.target.value || null)
+                    }
+                    hint="Your custom closing text is never overwritten by occasion defaults."
+                    maxLength={1500}
+                  />
+                </div>
               </div>
             </div>
           )}
@@ -797,15 +867,262 @@ export function SurpriseEditorPage() {
   );
 }
 
+function PhotoMemoriesEditor({
+  surpriseId,
+  section,
+  recipientName,
+  relationship,
+  customRelationship,
+  occasion,
+  customOccasion,
+  language,
+  storage,
+  isCheckingUpload,
+  uploadCheckMessage,
+  uploadCheckIsError,
+  onSelectFile,
+  onUpdate,
+}: {
+  surpriseId: string;
+  section: SurpriseSection;
+  recipientName: string;
+  relationship: Relationship;
+  customRelationship?: string | null;
+  occasion: Occasion;
+  customOccasion?: string | null;
+  language: SurpriseLanguage;
+  storage: StorageStatus | null;
+  isCheckingUpload: boolean;
+  uploadCheckMessage: string;
+  uploadCheckIsError: boolean;
+  onSelectFile: (file: File | undefined) => void;
+  onUpdate: (content: Record<string, unknown>, isCompleted?: boolean) => void;
+}) {
+  const photos = Array.isArray(section.content.photos)
+    ? (section.content.photos as PhotoMemoryItem[])
+    : [];
+
+  function savePhotos(nextPhotos: PhotoMemoryItem[]) {
+    onUpdate({ ...section.content, photos: nextPhotos });
+  }
+
+  return (
+    <div className={styles.panelInner}>
+      <div className={styles.panelHeader}>
+        <div>
+          <h2 className={styles.panelTitle}>{section.title}</h2>
+          <p className={styles.panelDesc}>
+            Upload cloud photos or add hosted memory photo URLs with captions for the
+            Polaroid gallery.
+          </p>
+        </div>
+        <div className={styles.headerButtons}>
+          <Button
+            variant={section.isCompleted ? 'secondary' : 'ghost'}
+            size="sm"
+            onClick={() => onUpdate(section.content, !section.isCompleted)}
+          >
+            {section.isCompleted ? 'Step Ready ✓' : 'Mark Step Ready'}
+          </Button>
+          <Button
+            variant="primary"
+            size="sm"
+            icon={<Plus size={15} />}
+            onClick={() =>
+              savePhotos([
+                ...photos,
+                { id: makeItemId(), url: '', caption: '', dateLabel: '' },
+              ])
+            }
+          >
+            Add Photo URL
+          </Button>
+        </div>
+      </div>
+
+      <TextareaField
+        id="photo-intro-note"
+        label="Gallery intro note / featured caption"
+        placeholder="e.g. A few snapshots from our favorite adventures together..."
+        value={String(section.content.introNote ?? '')}
+        onChange={(e) =>
+          onUpdate({
+            ...section.content,
+            introNote: e.target.value,
+          })
+        }
+      />
+
+      <AiAssistantPanel
+        categories={['photo_captions', 'shayari_poetry']}
+        defaultCategory="photo_captions"
+        recipientName={recipientName}
+        relationship={relationship}
+        customRelationship={customRelationship}
+        occasion={occasion}
+        customOccasion={customOccasion}
+        defaultLanguage={language}
+        insertLabel="Apply Caption"
+        onInsert={(text) => {
+          const emptyPhoto = photos.find((p) => !p.caption.trim());
+          if (emptyPhoto) {
+            savePhotos(
+              photos.map((p) => (p.id === emptyPhoto.id ? { ...p, caption: text } : p))
+            );
+          } else {
+            onUpdate({
+              ...section.content,
+              introNote: text,
+            });
+          }
+        }}
+      />
+
+      <div className={styles.storageBox}>
+        <div className={styles.storageHeader}>
+          <UploadCloud size={20} />
+          <div>
+            <h3>Cloud Photo Storage</h3>
+            <p>
+              Provider status:{' '}
+              <strong>
+                {storage?.configured
+                  ? `${storage.provider} connected`
+                  : 'Waiting for cloud storage env configuration'}
+              </strong>{' '}
+              (JPEG, PNG, WebP up to{' '}
+              {((storage?.maxSizeBytes ?? 5 * 1024 * 1024) / (1024 * 1024)).toFixed(0)}{' '}
+              MB).
+            </p>
+          </div>
+        </div>
+
+        <label className={styles.fileDrop}>
+          <input
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            disabled={isCheckingUpload}
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              onSelectFile(file);
+              e.target.value = '';
+            }}
+          />
+          <span>
+            {isCheckingUpload
+              ? 'Uploading / validating image...'
+              : 'Select an image to upload or validate cloud presign'}
+          </span>
+        </label>
+
+        {uploadCheckMessage && (
+          <p
+            className={uploadCheckIsError ? styles.uploadError : styles.uploadSuccess}
+            role={uploadCheckIsError ? 'alert' : 'status'}
+          >
+            {uploadCheckMessage}
+          </p>
+        )}
+      </div>
+
+      {photos.length > 0 && (
+        <div className={styles.cardList}>
+          {photos.map((photo, idx) => (
+            <div key={photo.id} className={styles.itemCard}>
+              <div className={styles.itemHeader}>
+                <Badge tone="pink">Photo #{idx + 1}</Badge>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  icon={<Trash2 size={14} />}
+                  onClick={() => {
+                    if (photo.assetId) {
+                      surprisesApi.deleteSurpriseMedia(surpriseId, photo.assetId).catch(() => {});
+                    }
+                    savePhotos(photos.filter((item) => item.id !== photo.id));
+                  }}
+                >
+                  Remove
+                </Button>
+              </div>
+              {photo.url && (
+                <div className={styles.photoThumbWrap}>
+                  <img
+                    src={photo.url}
+                    alt={photo.caption || `Uploaded memory ${idx + 1}`}
+                    className={styles.photoThumb}
+                  />
+                </div>
+              )}
+              <InputField
+                id={`photo-url-${photo.id}`}
+                label="Image URL"
+                type="url"
+                placeholder="https://..."
+                value={photo.url}
+                onChange={(e) =>
+                  savePhotos(
+                    photos.map((item) =>
+                      item.id === photo.id ? { ...item, url: e.target.value } : item
+                    )
+                  )
+                }
+              />
+              <div className={styles.twoCol}>
+                <InputField
+                  id={`photo-caption-${photo.id}`}
+                  label="Polaroid caption"
+                  placeholder="e.g. Golden hour by the pier"
+                  value={photo.caption}
+                  onChange={(e) =>
+                    savePhotos(
+                      photos.map((item) =>
+                        item.id === photo.id ? { ...item, caption: e.target.value } : item
+                      )
+                    )
+                  }
+                />
+                <InputField
+                  id={`photo-date-${photo.id}`}
+                  label="Date label (optional)"
+                  placeholder="e.g. Oct 2025"
+                  value={photo.dateLabel ?? ''}
+                  onChange={(e) =>
+                    savePhotos(
+                      photos.map((item) =>
+                        item.id === photo.id
+                          ? { ...item, dateLabel: e.target.value }
+                          : item
+                      )
+                    )
+                  }
+                />
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function MomentsEditor({
   section,
   recipientName,
   relationship,
+  customRelationship,
+  occasion,
+  customOccasion,
+  language,
   onUpdate,
 }: {
   section: SurpriseSection;
   recipientName: string;
   relationship: Relationship;
+  customRelationship?: string | null;
+  occasion: Occasion;
+  customOccasion?: string | null;
+  language: SurpriseLanguage;
   onUpdate: (content: Record<string, unknown>, isCompleted?: boolean) => void;
 }) {
   const moments = Array.isArray(section.content.moments)
@@ -854,6 +1171,10 @@ function MomentsEditor({
         defaultCategory="photo_captions"
         recipientName={recipientName}
         relationship={relationship}
+        customRelationship={customRelationship}
+        occasion={occasion}
+        customOccasion={customOccasion}
+        defaultLanguage={language}
         insertLabel="Add as New Moment"
         onInsert={(text) => {
           const emptyMoment = moments.find((m) => !m.caption.trim());
@@ -929,6 +1250,22 @@ function MomentsEditor({
                   }
                 />
               </div>
+              <InputField
+                id={`moment-photo-${moment.id}`}
+                label="Associated photo URL (optional)"
+                type="url"
+                placeholder="https://..."
+                value={moment.photoUrl ?? ''}
+                onChange={(e) =>
+                  saveMoments(
+                    moments.map((item) =>
+                      item.id === moment.id
+                        ? { ...item, photoUrl: e.target.value }
+                        : item
+                    )
+                  )
+                }
+              />
               <TextareaField
                 id={`moment-caption-${moment.id}`}
                 label="Story / caption"
@@ -954,11 +1291,19 @@ function JokesEditor({
   section,
   recipientName,
   relationship,
+  customRelationship,
+  occasion,
+  customOccasion,
+  language,
   onUpdate,
 }: {
   section: SurpriseSection;
   recipientName: string;
   relationship: Relationship;
+  customRelationship?: string | null;
+  occasion: Occasion;
+  customOccasion?: string | null;
+  language: SurpriseLanguage;
   onUpdate: (content: Record<string, unknown>, isCompleted?: boolean) => void;
 }) {
   const jokes = Array.isArray(section.content.jokes)
@@ -1004,6 +1349,10 @@ function JokesEditor({
         defaultCategory="inside_jokes"
         recipientName={recipientName}
         relationship={relationship}
+        customRelationship={customRelationship}
+        occasion={occasion}
+        customOccasion={customOccasion}
+        defaultLanguage={language}
         insertLabel="Add as Inside Joke"
         onInsert={(text) => {
           const emptyJoke = jokes.find((j) => !j.punchline.trim());
@@ -1042,19 +1391,34 @@ function JokesEditor({
                   Remove
                 </Button>
               </div>
-              <InputField
-                id={`joke-punch-${joke.id}`}
-                label="The quote or phrase"
-                placeholder='e.g. "Turn left into the cornfield"'
-                value={joke.punchline}
-                onChange={(e) =>
-                  saveJokes(
-                    jokes.map((item) =>
-                      item.id === joke.id ? { ...item, punchline: e.target.value } : item
+              <div className={styles.twoCol}>
+                <InputField
+                  id={`joke-punch-${joke.id}`}
+                  label="The quote or phrase"
+                  placeholder='e.g. "Turn left into the cornfield"'
+                  value={joke.punchline}
+                  onChange={(e) =>
+                    saveJokes(
+                      jokes.map((item) =>
+                        item.id === joke.id ? { ...item, punchline: e.target.value } : item
+                      )
                     )
-                  )
-                }
-              />
+                  }
+                />
+                <InputField
+                  id={`joke-nickname-${joke.id}`}
+                  label="Nickname / tag (optional)"
+                  placeholder="e.g. Captain GPS"
+                  value={joke.nickname ?? ''}
+                  onChange={(e) =>
+                    saveJokes(
+                      jokes.map((item) =>
+                        item.id === joke.id ? { ...item, nickname: e.target.value } : item
+                      )
+                    )
+                  }
+                />
+              </div>
               <TextareaField
                 id={`joke-story-${joke.id}`}
                 label="Backstory"
@@ -1080,20 +1444,35 @@ function QuestionsEditor({
   section,
   recipientName,
   relationship,
+  customRelationship,
+  occasion,
+  customOccasion,
+  language,
   onUpdate,
 }: {
   section: SurpriseSection;
   recipientName: string;
   relationship: Relationship;
+  customRelationship?: string | null;
+  occasion: Occasion;
+  customOccasion?: string | null;
+  language: SurpriseLanguage;
   onUpdate: (content: Record<string, unknown>, isCompleted?: boolean) => void;
 }) {
   const questions = Array.isArray(section.content.questions)
     ? (section.content.questions as QuestionItem[])
     : [];
+  const facts = Array.isArray(section.content.facts)
+    ? (section.content.facts as string[])
+    : [];
   const appreciationNote = String(section.content.appreciationNote ?? '');
 
   function saveQuestions(nextQuestions: QuestionItem[]) {
     onUpdate({ ...section.content, questions: nextQuestions });
+  }
+
+  function saveFacts(nextFacts: string[]) {
+    onUpdate({ ...section.content, facts: nextFacts });
   }
 
   return (
@@ -1145,11 +1524,52 @@ function QuestionsEditor({
         defaultCategory="friendship_messages"
         recipientName={recipientName}
         relationship={relationship}
+        customRelationship={customRelationship}
+        occasion={occasion}
+        customOccasion={customOccasion}
+        defaultLanguage={language}
         insertLabel="Use as Appreciation Note"
         onInsert={(text) =>
           onUpdate({ ...section.content, appreciationNote: text })
         }
       />
+
+      <div className={styles.itemCard}>
+        <div className={styles.itemHeader}>
+          <Badge tone="butter">Quick Friendship Facts ({facts.length})</Badge>
+          <Button
+            variant="ghost"
+            size="sm"
+            icon={<Plus size={14} />}
+            onClick={() => saveFacts([...facts, ''])}
+          >
+            Add Fact
+          </Button>
+        </div>
+        {facts.map((fact, idx) => (
+          <div key={`fact-${idx}`} className={styles.itemHeader}>
+            <div style={{ flex: 1 }}>
+              <InputField
+                id={`fact-input-${idx}`}
+                label={`Fact #${idx + 1}`}
+                placeholder="e.g. 7 years of never missing a birthday call"
+                value={fact}
+                onChange={(e) =>
+                  saveFacts(facts.map((f, i) => (i === idx ? e.target.value : f)))
+                }
+              />
+            </div>
+            <Button
+              variant="ghost"
+              size="sm"
+              icon={<Trash2 size={14} />}
+              onClick={() => saveFacts(facts.filter((_, i) => i !== idx))}
+            >
+              Remove
+            </Button>
+          </div>
+        ))}
+      </div>
 
       {questions.length === 0 ? (
         <p className={styles.emptyMini}>
@@ -1221,3 +1641,271 @@ function QuestionsEditor({
     </div>
   );
 }
+
+function DedicatedSongEditor({
+  section,
+  recipientName,
+  relationship,
+  customRelationship,
+  occasion,
+  customOccasion,
+  language,
+  onUpdate,
+}: {
+  section: SurpriseSection;
+  recipientName: string;
+  relationship: Relationship;
+  customRelationship?: string | null;
+  occasion: Occasion;
+  customOccasion?: string | null;
+  language: SurpriseLanguage;
+  onUpdate: (content: Record<string, unknown>, isCompleted?: boolean) => void;
+}) {
+  const [previewPlayerOpen, setPreviewPlayerOpen] = useState(false);
+
+  const songTitle = String(section.content.songTitle ?? '');
+  const artist = String(section.content.artist ?? '');
+  const musicUrl = String(section.content.musicUrl ?? '');
+  const coverUrl = String(section.content.coverUrl ?? '');
+  const dedicationNote = String(section.content.dedicationNote ?? '');
+  const storedProvider = section.content.musicProvider as MusicProviderChoice | undefined;
+  const provider: MusicProviderChoice =
+    storedProvider === 'spotify' || storedProvider === 'youtube' || storedProvider === 'other'
+      ? storedProvider
+      : musicUrl.trim()
+        ? inferMusicProvider(musicUrl)
+        : 'spotify';
+
+  const urlCheck = validateSongUrl(musicUrl, provider);
+  const effectiveThumb =
+    coverUrl && isSafeHttpUrl(coverUrl)
+      ? coverUrl
+      : urlCheck.parsed.kind === 'youtube'
+        ? urlCheck.parsed.artworkUrl
+        : undefined;
+  const hasEmbed =
+    urlCheck.valid &&
+    (urlCheck.parsed.kind === 'spotify' || urlCheck.parsed.kind === 'youtube');
+
+  return (
+    <div className={styles.panelInner}>
+      <div className={styles.panelHeader}>
+        <div>
+          <h2 className={styles.panelTitle}>{section.title}</h2>
+          <p className={styles.panelDesc}>
+            Choose Spotify or YouTube, paste the song link, verify its embedded player preview, and write why it reminds you of them.
+          </p>
+        </div>
+        <Button
+          variant={section.isCompleted ? 'secondary' : 'ghost'}
+          size="sm"
+          onClick={() => onUpdate(section.content, !section.isCompleted)}
+        >
+          {section.isCompleted ? 'Step Ready ✓' : 'Mark Step Ready'}
+        </Button>
+      </div>
+
+      <div className={styles.formStack}>
+        <div className={styles.twoCol}>
+          <SelectField
+            id="song-provider"
+            label="Song provider"
+            value={provider}
+            onChange={(e) =>
+              onUpdate({
+                ...section.content,
+                musicProvider: e.target.value as MusicProviderChoice,
+              })
+            }
+            options={[
+              { value: 'spotify', label: 'Spotify (Embedded Track / Album)' },
+              { value: 'youtube', label: 'YouTube (Embedded Music Video)' },
+              { value: 'other', label: 'Other streaming link' },
+            ]}
+          />
+          <InputField
+            id="song-url"
+            label={
+              provider === 'spotify'
+                ? 'Spotify track or album URL'
+                : provider === 'youtube'
+                  ? 'YouTube video URL'
+                  : 'Music link URL'
+            }
+            type="url"
+            placeholder={
+              provider === 'spotify'
+                ? 'https://open.spotify.com/track/...'
+                : provider === 'youtube'
+                  ? 'https://www.youtube.com/watch?v=...'
+                  : 'https://...'
+            }
+            value={musicUrl}
+            error={!urlCheck.valid ? urlCheck.message : undefined}
+            hint={urlCheck.valid && urlCheck.message ? urlCheck.message : undefined}
+            onChange={(e) => {
+              const nextUrl = e.target.value;
+              const detected = nextUrl.trim() ? inferMusicProvider(nextUrl) : provider;
+              const nextProvider = detected !== 'other' ? detected : provider;
+              onUpdate({
+                ...section.content,
+                musicUrl: nextUrl,
+                musicProvider: nextProvider,
+              });
+            }}
+          />
+        </div>
+
+        <div className={styles.twoCol}>
+          <InputField
+            id="song-title"
+            label="Song title"
+            placeholder="e.g. Golden Hour"
+            value={songTitle}
+            onChange={(e) =>
+              onUpdate({
+                ...section.content,
+                songTitle: e.target.value,
+              })
+            }
+          />
+          <InputField
+            id="song-artist"
+            label="Artist"
+            placeholder="e.g. JVKE"
+            value={artist}
+            onChange={(e) =>
+              onUpdate({
+                ...section.content,
+                artist: e.target.value,
+              })
+            }
+          />
+        </div>
+
+        <InputField
+          id="song-cover-url"
+          label="Album / cover image URL (optional — YouTube auto-loads artwork)"
+          type="url"
+          placeholder="https://..."
+          value={coverUrl}
+          onChange={(e) =>
+            onUpdate({
+              ...section.content,
+              coverUrl: e.target.value,
+            })
+          }
+        />
+
+        {(songTitle.trim() || musicUrl.trim()) && (
+          <div className={styles.songPreviewCard}>
+            <div className={styles.songPreviewHeader}>
+              <div className={styles.songPreviewMeta}>
+                {effectiveThumb ? (
+                  <img
+                    src={effectiveThumb}
+                    alt={`${songTitle || 'Song'} cover preview`}
+                    className={styles.songThumb}
+                  />
+                ) : (
+                  <span className={styles.songThumbFallback} aria-hidden="true">
+                    <Music size={22} />
+                  </span>
+                )}
+                <div>
+                  <p className={styles.songPreviewTitle}>
+                    {songTitle.trim() || 'Dedicated Song Preview'}
+                  </p>
+                  <p className={styles.songPreviewArtist}>
+                    {artist.trim() ||
+                      (urlCheck.parsed.kind === 'spotify'
+                        ? 'Spotify Embed'
+                        : urlCheck.parsed.kind === 'youtube'
+                          ? 'YouTube Embed'
+                          : 'Music Link')}
+                  </p>
+                </div>
+              </div>
+
+              <div className={styles.songPreviewActions}>
+                {hasEmbed && (
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    icon={previewPlayerOpen ? <EyeOff size={14} /> : <Play size={14} />}
+                    onClick={() => setPreviewPlayerOpen((prev) => !prev)}
+                  >
+                    {previewPlayerOpen ? 'Hide Preview Player' : 'Preview Embedded Player'}
+                  </Button>
+                )}
+                {urlCheck.parsed.kind !== 'invalid' && (
+                  <a
+                    href={urlCheck.parsed.externalUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <Button variant="ghost" size="sm" icon={<ExternalLink size={14} />}>
+                      Open Source
+                    </Button>
+                  </a>
+                )}
+              </div>
+            </div>
+
+            {previewPlayerOpen &&
+              (urlCheck.parsed.kind === 'spotify' || urlCheck.parsed.kind === 'youtube') && (
+                <div className={styles.songIframeWrap}>
+                  <iframe
+                    title={`${songTitle || 'Song'} editor preview`}
+                    src={urlCheck.parsed.embedUrl}
+                    className={
+                      urlCheck.parsed.kind === 'spotify'
+                        ? styles.songSpotifyFrame
+                        : styles.songYoutubeFrame
+                    }
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; fullscreen; gyroscope; picture-in-picture; web-share"
+                    allowFullScreen
+                    loading="lazy"
+                  />
+                </div>
+              )}
+          </div>
+        )}
+
+        <TextareaField
+          id="song-note"
+          label="Why this song?"
+          placeholder="Tell them the memory attached to this track..."
+          value={dedicationNote}
+          onChange={(e) =>
+            onUpdate({
+              ...section.content,
+              dedicationNote: e.target.value,
+            })
+          }
+        />
+
+        <AiAssistantPanel
+          categories={['song_descriptions']}
+          defaultCategory="song_descriptions"
+          recipientName={recipientName}
+          relationship={relationship}
+          customRelationship={customRelationship}
+          occasion={occasion}
+          customOccasion={customOccasion}
+          defaultLanguage={language}
+          songTitle={songTitle}
+          songArtist={artist}
+          insertLabel="Use as Song Note"
+          onInsert={(text) =>
+            onUpdate({
+              ...section.content,
+              dedicationNote: text,
+            })
+          }
+        />
+      </div>
+    </div>
+  );
+}
+

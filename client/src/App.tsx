@@ -12,49 +12,75 @@ import { SurprisePreviewPage } from './pages/SurprisePreviewPage';
 
 export function AppRoutes() {
   return (
-    <AppShell>
-      <Routes>
-        <Route path="/" element={<LandingPage />} />
-        <Route path="/login" element={<LoginPage />} />
-        <Route path="/signup" element={<SignupPage />} />
+    <Routes>
+      <Route
+        path="/"
+        element={
+          <AppShell>
+            <LandingPage />
+          </AppShell>
+        }
+      />
+      <Route
+        path="/login"
+        element={
+          <AppShell>
+            <LoginPage />
+          </AppShell>
+        }
+      />
+      <Route
+        path="/signup"
+        element={
+          <AppShell>
+            <SignupPage />
+          </AppShell>
+        }
+      />
 
-        <Route
-          path="/dashboard"
-          element={
+      <Route
+        path="/dashboard"
+        element={
+          <AppShell>
             <ProtectedRoute>
               <DashboardPage />
             </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/surprises/new"
-          element={
+          </AppShell>
+        }
+      />
+      <Route
+        path="/surprises/new"
+        element={
+          <AppShell>
             <ProtectedRoute>
               <CreateSurprisePage />
             </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/surprises/:id/edit"
-          element={
+          </AppShell>
+        }
+      />
+      <Route
+        path="/surprises/:id/edit"
+        element={
+          <AppShell>
             <ProtectedRoute>
               <SurpriseEditorPage />
             </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/surprises/:id/preview"
-          element={
-            <ProtectedRoute>
-              <SurprisePreviewPage mode="owner-preview" />
-            </ProtectedRoute>
-          }
-        />
+          </AppShell>
+        }
+      />
 
-        <Route path="/s/:slug" element={<SurprisePreviewPage mode="public" />} />
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
-    </AppShell>
+      <Route
+        path="/surprises/:id/preview"
+        element={
+          <ProtectedRoute>
+            <SurprisePreviewPage mode="owner-preview" />
+          </ProtectedRoute>
+        }
+      />
+      <Route path="/s/:slug" element={<SurprisePreviewPage mode="public" />} />
+
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
   );
 }
 

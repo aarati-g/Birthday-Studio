@@ -94,10 +94,10 @@ describe('Birthday Studio client flows', () => {
     await waitFor(() => {
       expect(screen.queryByText('Happy 25th Maya!')).not.toBeInTheDocument();
     });
-    expect(screen.getByText(/no birthday surprises yet/i)).toBeInTheDocument();
+    expect(screen.getByText(/no surprises yet/i)).toBeInTheDocument();
   });
 
-  it('validates and submits the Create Surprise form', async () => {
+  it('validates and submits the Create Surprise form for Just Because without a date', async () => {
     window.localStorage.setItem('birthday_studio_jwt', 'mock-token');
 
     const mockFetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -178,11 +178,11 @@ describe('Birthday Studio client flows', () => {
 
     renderWithRoute('/surprises/new');
 
-    await screen.findByRole('heading', { name: /who are we celebrating\?/i });
+    await screen.findByRole('heading', { name: /who would you like to surprise\?/i });
     await user.type(screen.getByLabelText(/surprise title/i), 'Cheers to 30, Sam!');
     await user.type(screen.getByLabelText(/recipient's name/i), 'Sam');
     await user.selectOptions(screen.getByLabelText(/relationship/i), 'Sibling');
-    await user.type(screen.getByLabelText(/birthday date/i), '2026-12-30');
+    await user.selectOptions(screen.getByLabelText(/surprise type \/ occasion/i), 'Just Because');
     await user.type(
       screen.getByLabelText(/personal introduction/i),
       'Wishing you the brightest year ahead.'
@@ -310,9 +310,9 @@ describe('Birthday Studio client flows', () => {
     await screen.findByRole('heading', { name: /happy 25th maya!/i });
 
     // Open AI writing assistant in Surprise Details
-    await user.click(screen.getByRole('button', { name: /ai birthday wishes/i }));
+    await user.click(screen.getByRole('button', { name: /ai wishes & personal notes/i }));
     await user.type(
-      screen.getByLabelText(/what makes this birthday special for them\?/i),
+      screen.getByLabelText(/what would you like to say or celebrate\?/i),
       'She always makes everyone feel seen and loved.'
     );
     await user.click(screen.getByRole('button', { name: /generate suggestions/i }));
@@ -348,5 +348,140 @@ describe('Birthday Studio client flows', () => {
       },
       { timeout: 2000 }
     );
+  });
+
+  it('uploads a local image in Photo Memories via backend and renders the saved thumbnail', async () => {
+    window.localStorage.setItem('birthday_studio_jwt', 'mock-token');
+
+    let savedPhotosCount = 0;
+    const mockFetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = typeof input === 'string' ? input : input.toString();
+      if (url.endsWith('/api/auth/me')) {
+        return new Response(
+          JSON.stringify({
+            user: {
+              id: 'u1',
+              name: 'Jordan',
+              email: 'jordan@example.com',
+              createdAt: '2026-11-29T00:00:00.000Z',
+            },
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        );
+      }
+
+      if (url.endsWith('/api/surprises/s1') && (!init?.method || init.method === 'GET')) {
+        return new Response(
+          JSON.stringify({
+            surprise: {
+              id: 's1',
+              slug: 'maya-123',
+              title: 'Happy 25th Maya!',
+              recipientName: 'Maya',
+              relationship: 'Best Friend',
+              birthdayDate: '2026-12-20',
+              personalIntro: 'Original personal intro text here.',
+              status: 'draft',
+              themePreset: 'pastel-pop',
+              completedSections: 0,
+              totalSections: 6,
+              createdAt: '2026-11-29T00:00:00.000Z',
+              updatedAt: '2026-11-29T00:00:00.000Z',
+              sections: [
+                {
+                  id: 'sec-1',
+                  surpriseId: 's1',
+                  sectionKey: 'photo_memories',
+                  title: 'Photo Memories',
+                  content: { introNote: '', photos: [] },
+                  sortOrder: 1,
+                  isCompleted: false,
+                  updatedAt: '2026-11-29T00:00:00.000Z',
+                },
+              ],
+            },
+            storage: {
+              configured: true,
+              provider: 'cloudinary',
+              allowedMimeTypes: ['image/jpeg', 'image/png', 'image/webp'],
+              maxSizeBytes: 5242880,
+            },
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        );
+      }
+
+      if (url.endsWith('/api/surprises/s1/media') && init?.method === 'POST') {
+        expect(init.body).toBeInstanceOf(FormData);
+        return new Response(
+          JSON.stringify({
+            asset: {
+              id: 'asset-1',
+              surpriseId: 's1',
+              storageProvider: 'cloudinary',
+              storageKey: 'birthday-studio/u1/s1/asset-1',
+              url: 'https://res.cloudinary.com/demo-cloud/image/upload/v1/birthday-studio/u1/s1/asset-1.png',
+              mimeType: 'image/png',
+              sizeBytes: 67,
+              caption: null,
+              createdAt: '2026-11-29T00:00:00.000Z',
+            },
+          }),
+          { status: 201, headers: { 'Content-Type': 'application/json' } }
+        );
+      }
+
+      if (
+        url.endsWith('/api/surprises/s1/sections/photo_memories') &&
+        init?.method === 'PUT'
+      ) {
+        const body = JSON.parse(String(init.body ?? '{}')) as {
+          content?: { photos?: unknown[] };
+        };
+        savedPhotosCount = body.content?.photos?.length ?? 0;
+        return new Response(
+          JSON.stringify({
+            section: {
+              id: 'sec-1',
+              surpriseId: 's1',
+              sectionKey: 'photo_memories',
+              title: 'Photo Memories',
+              content: body.content ?? {},
+              sortOrder: 1,
+              isCompleted: true,
+              updatedAt: '2026-11-29T00:00:00.000Z',
+            },
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        );
+      }
+
+      return new Response('{}', { status: 404 });
+    });
+
+    vi.stubGlobal('fetch', mockFetch);
+    const user = userEvent.setup();
+
+    renderWithRoute('/surprises/s1/edit');
+
+    await screen.findByRole('heading', { name: /happy 25th maya!/i });
+    await user.click(screen.getByRole('button', { name: /photo memories/i }));
+
+    expect(await screen.findByText(/cloudinary connected/i)).toBeInTheDocument();
+
+    const fileInput = document.querySelector('input[type="file"]') as HTMLInputElement;
+    const file = new File(['pngbytes'], 'holiday.png', { type: 'image/png' });
+    await user.upload(fileInput, file);
+
+    expect(
+      await screen.findByText(/uploaded "holiday\.png" to cloudinary and saved/i)
+    ).toBeInTheDocument();
+
+    const thumb = await screen.findByAltText(/uploaded memory 1/i);
+    expect(thumb).toHaveAttribute(
+      'src',
+      'https://res.cloudinary.com/demo-cloud/image/upload/v1/birthday-studio/u1/s1/asset-1.png'
+    );
+    expect(savedPhotosCount).toBe(1);
   });
 });

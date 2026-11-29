@@ -1,6 +1,8 @@
-# Birthday Studio
+# Surprise Studio
 
-A personalized birthday surprise platform where creators can craft independent birthday keepsake pages and share them via private links.
+**Make Someone Feel Special. Anytime. Anywhere.**
+
+Create beautiful, personal surprises filled with memories, messages, music and moments that matter — for any occasion or simply just because — and share them through private links.
 
 ## Tech Stack
 

@@ -99,6 +99,7 @@ describe('Birthday Studio API', () => {
         title: 'Happy 25th Sam!',
         recipientName: 'Sam Rivera',
         relationship: 'Best Friend',
+        occasion: 'Birthday',
         birthdayDate: '2026-12-15',
         personalIntro: 'Here is a collection of all our best chaotic memories together.',
       });
@@ -106,14 +107,57 @@ describe('Birthday Studio API', () => {
     expect(createRes.status).toBe(201);
     const created = createRes.body.surprise;
     expect(created.status).toBe('draft');
+    expect(created.occasion).toBe('Birthday');
+    expect(created.themePreset).toBe('sunshine-yellow');
+    expect(created.language).toBe('en');
+    expect(created.surpriseDate).toBe('2026-12-15');
     expect(created.sections).toHaveLength(6);
 
-    // Alice sees her surprise on dashboard
+    // Also create a "Just Because" Hindi surprise with Parent relationship, custom final message, and manual theme override test
+    const justBecauseRes = await request(app)
+      .post('/api/surprises')
+      .set('Authorization', `Bearer ${aliceToken}`)
+      .send({
+        title: 'Thank You Mom',
+        recipientName: 'Mom',
+        relationship: 'Parent',
+        occasion: 'Just Because',
+        language: 'hi',
+        personalIntro: 'Making you smile today for no calendar reason at all.',
+        finalMessage: 'माँ, आप मेरी पूरी दुनिया हैं। ❤️',
+      });
+    expect(justBecauseRes.status).toBe(201);
+    expect(justBecauseRes.body.surprise.occasion).toBe('Just Because');
+    expect(justBecauseRes.body.surprise.language).toBe('hi');
+    expect(justBecauseRes.body.surprise.themePreset).toBe('warm-family');
+    expect(justBecauseRes.body.surprise.finalMessage).toBe('माँ, आप मेरी पूरी दुनिया हैं। ❤️');
+    expect(justBecauseRes.body.surprise.surpriseDate).toBeNull();
+
+    // Create a Custom Relationship + Custom Occasion surprise with manual theme override
+    const customRes = await request(app)
+      .post('/api/surprises')
+      .set('Authorization', `Bearer ${aliceToken}`)
+      .send({
+        title: 'Cheers Coach',
+        recipientName: 'Coach Priya',
+        relationship: 'Custom',
+        customRelationship: 'Mentor',
+        occasion: 'Custom Occasion',
+        customOccasion: 'Championship Win',
+        themePreset: 'romantic-red',
+        personalIntro: 'Thank you for believing in our team every single practice.',
+      });
+    expect(customRes.status).toBe(201);
+    expect(customRes.body.surprise.customRelationship).toBe('Mentor');
+    expect(customRes.body.surprise.customOccasion).toBe('Championship Win');
+    expect(customRes.body.surprise.themePreset).toBe('romantic-red');
+
+    // Alice sees all three of her surprises on dashboard
     const aliceList = await request(app)
       .get('/api/surprises')
       .set('Authorization', `Bearer ${aliceToken}`);
     expect(aliceList.status).toBe(200);
-    expect(aliceList.body.surprises).toHaveLength(1);
+    expect(aliceList.body.surprises).toHaveLength(3);
 
     // Bob does NOT see Alice's surprise and cannot fetch, update, or delete it
     const bobList = await request(app)
@@ -170,6 +214,9 @@ describe('Birthday Studio API', () => {
     expect(livePublic.status).toBe(200);
     expect(livePublic.body.surprise.isPreview).toBe(false);
     expect(livePublic.body.surprise.recipientName).toBe('Sam Rivera');
+    expect(livePublic.body.surprise.userId).toBeUndefined();
+    expect(livePublic.body.surprise.user_id).toBeUndefined();
+    expect(livePublic.body.surprise.id).toBeUndefined();
 
     // Upload validation & honest storage config error
     const invalidUpload = await request(app)
@@ -201,6 +248,9 @@ describe('Birthday Studio API', () => {
     const afterDeleteList = await request(app)
       .get('/api/surprises')
       .set('Authorization', `Bearer ${aliceToken}`);
-    expect(afterDeleteList.body.surprises).toHaveLength(0);
+    expect(afterDeleteList.body.surprises).toHaveLength(2);
+    expect(
+      afterDeleteList.body.surprises.some((s: { occasion: string }) => s.occasion === 'Just Because')
+    ).toBe(true);
   });
 });

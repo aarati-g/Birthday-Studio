@@ -1,0 +1,154 @@
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 30px;
+  opacity: 0;
+  transform: translateY(22px);
+  transition:
+    opacity 550ms var(--ease-spring),
+    transform 550ms var(--ease-spring);
+}
+
+.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.header {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.heading {
+  font-size: clamp(1.85rem, 4vw, 2.5rem);
+}
+
+.timeline {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding-left: 28px;
+  min-width: 0;
+}
+
+.spine {
+  position: absolute;
+  top: 8px;
+  bottom: 8px;
+  left: 10px;
+  width: 4px;
+  border-radius: 999px;
+  background: linear-gradient(
+    180deg,
+    var(--pastel-pink),
+    var(--pastel-lavender),
+    var(--pastel-butter)
+  );
+}
+
+.item {
+  position: relative;
+  min-width: 0;
+}
+
+.node {
+  position: absolute;
+  left: -28px;
+  top: 18px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background-color: var(--surface-white);
+  border: 3px solid var(--accent-lavender);
+  color: var(--accent-pink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 12px rgba(122, 90, 248, 0.18);
+}
+
+.card {
+  background-color: rgba(255, 255, 255, 0.92);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-lg);
+  padding: 18px 14px;
+  box-shadow: var(--shadow-card);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  transition: transform var(--transition-med);
+}
+
+.card:hover {
+  transform: translateY(-4px);
+}
+
+.datePill {
+  width: fit-content;
+  padding: 4px 12px;
+  border-radius: var(--radius-pill);
+  background-color: var(--pastel-butter);
+  color: #6b4e00;
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+.cardTitle {
+  font-size: 1.35rem;
+}
+
+.photoWrap {
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  max-height: 240px;
+  background-color: var(--surface-tint-lavender);
+}
+
+.photo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.cardDesc {
+  color: var(--ink-secondary);
+  line-height: 1.65;
+  white-space: pre-line;
+}
+
+@media (min-width: 780px) {
+  .timeline {
+    padding-left: 0;
+  }
+
+  .spine {
+    left: 50%;
+    transform: translateX(-50%);
+  }
+
+  .item {
+    width: calc(50% - 28px);
+  }
+
+  .leftItem {
+    align-self: flex-start;
+  }
+
+  .rightItem {
+    align-self: flex-end;
+  }
+
+  .leftItem .node {
+    left: auto;
+    right: -43px;
+  }
+
+  .rightItem .node {
+    left: -43px;
+  }
+}
