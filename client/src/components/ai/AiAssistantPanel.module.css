@@ -1,0 +1,244 @@
+.wrapper {
+  border-radius: var(--radius-lg);
+  border: 1.5px solid rgba(122, 90, 248, 0.24);
+  background: linear-gradient(
+    145deg,
+    rgba(244, 239, 253, 0.72) 0%,
+    rgba(255, 240, 246, 0.72) 55%,
+    rgba(255, 249, 219, 0.72) 100%
+  );
+  overflow: hidden;
+  transition: box-shadow var(--transition-fast);
+}
+
+.wrapper:hover {
+  box-shadow: 0 10px 26px rgba(122, 90, 248, 0.1);
+}
+
+.toggleHeader {
+  width: 100%;
+  border: none;
+  background: transparent;
+  padding: 15px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  text-align: left;
+}
+
+.toggleLeft {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.sparkIcon {
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, var(--accent-lavender), var(--accent-pink));
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.toggleTextGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.toggleTitle {
+  font-family: var(--font-display);
+  font-size: 1.06rem;
+  font-weight: 700;
+  color: var(--ink-primary);
+}
+
+.toggleSubtitle {
+  font-size: 0.82rem;
+  color: var(--ink-secondary);
+}
+
+.toggleChevron {
+  color: var(--accent-lavender);
+  display: inline-flex;
+  align-items: center;
+}
+
+.body {
+  padding: 0 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  border-top: 1px solid rgba(122, 90, 248, 0.14);
+  padding-top: 16px;
+}
+
+.categoryTabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.catTab {
+  border: 1.5px solid var(--border-soft);
+  background-color: rgba(255, 255, 255, 0.85);
+  color: var(--ink-secondary);
+  padding: 7px 14px;
+  border-radius: var(--radius-pill);
+  font-size: 0.84rem;
+  font-weight: 700;
+  transition: all var(--transition-fast);
+}
+
+.catTab:hover {
+  border-color: var(--accent-lavender);
+  color: var(--ink-primary);
+}
+
+.catTabActive {
+  background-color: var(--accent-lavender);
+  border-color: var(--accent-lavender);
+  color: #ffffff;
+}
+
+.controlsGrid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+
+.actionRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.loadingCard {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 24px 16px;
+  border-radius: var(--radius-md);
+  background-color: rgba(255, 255, 255, 0.88);
+  border: 1px dashed rgba(122, 90, 248, 0.3);
+  text-align: center;
+  color: var(--ink-secondary);
+  font-weight: 600;
+  font-size: 0.92rem;
+}
+
+.shimmerDots {
+  display: inline-flex;
+  gap: 8px;
+}
+
+.shimmerDots span {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  animation: aiPulse 1s infinite ease-in-out both;
+}
+
+.shimmerDots span:nth-child(1) {
+  background-color: var(--accent-pink);
+  animation-delay: -0.24s;
+}
+
+.shimmerDots span:nth-child(2) {
+  background-color: var(--accent-lavender);
+  animation-delay: -0.12s;
+}
+
+.shimmerDots span:nth-child(3) {
+  background-color: var(--accent-butter);
+}
+
+.resultsList {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.resultsHint {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--ink-secondary);
+}
+
+.suggestionCard {
+  background-color: var(--surface-white);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-soft);
+  padding: 14px;
+  box-shadow: 0 4px 14px rgba(68, 43, 102, 0.06);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.suggestionTop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.optionPill {
+  font-size: 0.78rem;
+  font-weight: 800;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  background-color: var(--pastel-lavender);
+  color: #4b2d9f;
+}
+
+.cardButtons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.editableSuggestion {
+  width: 100%;
+  border: 1.5px solid var(--border-soft);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  background-color: #fffdfd;
+  color: var(--ink-primary);
+  font-size: 0.94rem;
+  line-height: 1.55;
+  resize: vertical;
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.editableSuggestion:focus {
+  outline: none;
+  border-color: var(--accent-lavender);
+  box-shadow: var(--shadow-focus);
+}
+
+@media (min-width: 640px) {
+  .controlsGrid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+@keyframes aiPulse {
+  0%,
+  80%,
+  100% {
+    transform: scale(0.75);
+    opacity: 0.5;
+  }
+  40% {
+    transform: scale(1.15);
+    opacity: 1;
+  }
+}

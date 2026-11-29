@@ -1,0 +1,78 @@
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.label {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--ink-primary);
+}
+
+.controlWrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.control {
+  width: 100%;
+  padding: 12px 15px;
+  border-radius: var(--radius-sm);
+  border: 2px solid var(--border-soft);
+  background-color: var(--surface-white);
+  color: var(--ink-primary);
+  font-size: 0.96rem;
+  transition:
+    border-color var(--transition-fast),
+    box-shadow var(--transition-fast),
+    background-color var(--transition-fast);
+}
+
+.control::placeholder {
+  color: var(--ink-muted);
+}
+
+.control:hover {
+  border-color: var(--border-strong);
+}
+
+.control:focus {
+  outline: none;
+  border-color: var(--accent-lavender);
+  box-shadow: var(--shadow-focus);
+}
+
+.withAdornment {
+  padding-right: 46px;
+}
+
+.adornment {
+  position: absolute;
+  right: 10px;
+  display: flex;
+  align-items: center;
+}
+
+.textarea {
+  min-height: 112px;
+  resize: vertical;
+  line-height: 1.55;
+}
+
+.hasError {
+  border-color: var(--accent-danger);
+  background-color: #fff9fb;
+}
+
+.errorText {
+  font-size: 0.83rem;
+  font-weight: 600;
+  color: var(--accent-danger);
+}
+
+.hintText {
+  font-size: 0.82rem;
+  color: var(--ink-muted);
+}

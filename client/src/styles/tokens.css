@@ -1,0 +1,54 @@
+:root {
+  /* Core Palette: Pastel Pink, Lavender, Butter Yellow & Cream */
+  --bg-cream: #fffdf7;
+  --bg-cream-warm: #fff7eb;
+  --surface-white: #ffffff;
+  --surface-tint-pink: #fff0f6;
+  --surface-tint-lavender: #f4effd;
+  --surface-tint-butter: #fff9db;
+
+  --pastel-pink: #ffd6e8;
+  --pastel-lavender: #e5d9f8;
+  --pastel-butter: #fff0a8;
+  --pastel-mint: #d7f5e6;
+
+  --accent-pink: #ee5c94;
+  --accent-pink-hover: #df4380;
+  --accent-lavender: #7a5af8;
+  --accent-lavender-hover: #6544e8;
+  --accent-butter: #e7a900;
+  --accent-mint: #1d8a56;
+  --accent-danger: #d9385a;
+  --accent-danger-bg: #ffe7ec;
+
+  --ink-primary: #261d33;
+  --ink-secondary: #594b6c;
+  --ink-muted: #847696;
+  --border-soft: rgba(94, 67, 134, 0.14);
+  --border-strong: rgba(94, 67, 134, 0.28);
+
+  /* Typography */
+  --font-display: 'Fraunces', Georgia, serif;
+  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-handwriting: 'Caveat', cursive;
+
+  /* Radii & Shadows */
+  --radius-sm: 12px;
+  --radius-md: 18px;
+  --radius-lg: 26px;
+  --radius-xl: 34px;
+  --radius-pill: 999px;
+
+  --shadow-card: 0 12px 32px rgba(68, 43, 102, 0.08);
+  --shadow-polaroid: 0 16px 36px rgba(56, 36, 86, 0.12), 0 2px 6px rgba(56, 36, 86, 0.06);
+  --shadow-button: 0 6px 18px rgba(238, 92, 148, 0.24);
+  --shadow-focus: 0 0 0 4px rgba(122, 90, 248, 0.22);
+
+  /* Motion */
+  --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+  --transition-fast: 180ms var(--ease-spring);
+  --transition-med: 300ms var(--ease-spring);
+
+  /* Layout */
+  --container-max: 1160px;
+}

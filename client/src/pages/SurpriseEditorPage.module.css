@@ -1,0 +1,307 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.topBar {
+  background-color: rgba(255, 255, 255, 0.9);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-lg);
+  padding: 18px 20px;
+  box-shadow: var(--shadow-card);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.topLeft {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.backLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--ink-secondary);
+  width: fit-content;
+}
+
+.backLink:hover {
+  color: var(--ink-primary);
+}
+
+.titleCluster {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.editorTitle {
+  font-size: clamp(1.35rem, 2.8vw, 1.8rem);
+}
+
+.saveBadge {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--ink-muted);
+}
+
+.topActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.workspace {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 22px;
+  align-items: start;
+}
+
+.stepRail {
+  display: flex;
+  overflow-x: auto;
+  gap: 8px;
+  padding-bottom: 4px;
+}
+
+.stepButton {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  border: 1.5px solid var(--border-soft);
+  background-color: rgba(255, 255, 255, 0.84);
+  text-align: left;
+  transition:
+    transform var(--transition-fast),
+    background-color var(--transition-fast),
+    border-color var(--transition-fast);
+}
+
+.stepButton:hover {
+  background-color: var(--surface-white);
+  border-color: var(--border-strong);
+}
+
+.stepButtonActive {
+  background: linear-gradient(135deg, var(--surface-tint-pink), var(--surface-tint-lavender));
+  border-color: var(--accent-lavender);
+  box-shadow: 0 6px 16px rgba(122, 90, 248, 0.14);
+}
+
+.stepIcon {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background-color: var(--surface-white);
+  color: var(--accent-lavender);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.stepLabelWrap {
+  display: flex;
+  flex-direction: column;
+}
+
+.stepIndex {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ink-muted);
+}
+
+.stepLabel {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--ink-primary);
+  white-space: nowrap;
+}
+
+.readyCheck {
+  margin-left: auto;
+  color: var(--accent-mint);
+  flex-shrink: 0;
+}
+
+.panel {
+  background-color: var(--surface-white);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-xl);
+  padding: 24px 20px;
+  box-shadow: var(--shadow-card);
+}
+
+.panelInner {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.panelHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--border-soft);
+}
+
+.panelTitle {
+  font-size: 1.55rem;
+  margin-bottom: 4px;
+}
+
+.panelDesc {
+  color: var(--ink-secondary);
+  font-size: 0.94rem;
+}
+
+.headerButtons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.formStack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.twoCol {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+}
+
+.storageBox {
+  border-radius: var(--radius-md);
+  background-color: var(--surface-tint-butter);
+  border: 1px solid rgba(231, 169, 0, 0.28);
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.storageHeader {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.storageHeader h3 {
+  font-size: 1.05rem;
+  margin-bottom: 4px;
+}
+
+.storageHeader p {
+  font-size: 0.88rem;
+  color: var(--ink-secondary);
+}
+
+.fileDrop {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 18px;
+  border-radius: var(--radius-pill);
+  border: 2px dashed rgba(94, 67, 134, 0.35);
+  background-color: rgba(255, 255, 255, 0.8);
+  font-weight: 700;
+  font-size: 0.9rem;
+  cursor: pointer;
+  width: fit-content;
+}
+
+.fileDrop input {
+  display: none;
+}
+
+.uploadError {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--accent-danger);
+}
+
+.uploadSuccess {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--accent-mint);
+}
+
+.emptyMini {
+  padding: 24px;
+  border-radius: var(--radius-md);
+  background-color: var(--bg-cream-warm);
+  color: var(--ink-secondary);
+  text-align: center;
+}
+
+.cardList {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.itemCard {
+  border: 1.5px solid var(--border-soft);
+  border-radius: var(--radius-md);
+  padding: 18px;
+  background-color: #fffdfd;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.itemHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+@media (min-width: 640px) {
+  .twoCol {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .panel {
+    padding: 32px;
+  }
+}
+
+@media (min-width: 900px) {
+  .topBar {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding: 20px 26px;
+  }
+
+  .workspace {
+    grid-template-columns: 270px 1fr;
+  }
+
+  .stepRail {
+    flex-direction: column;
+    overflow: visible;
+    position: sticky;
+    top: 96px;
+  }
+}

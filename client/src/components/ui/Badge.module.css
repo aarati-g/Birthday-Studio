@@ -1,0 +1,35 @@
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: var(--radius-pill);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.pink {
+  background-color: var(--pastel-pink);
+  color: #8b1e4d;
+}
+
+.lavender {
+  background-color: var(--pastel-lavender);
+  color: #4b2d9f;
+}
+
+.butter {
+  background-color: var(--pastel-butter);
+  color: #6b4e00;
+}
+
+.mint {
+  background-color: var(--pastel-mint);
+  color: #12613b;
+}
+
+.neutral {
+  background-color: #f3eff9;
+  color: var(--ink-secondary);
+}

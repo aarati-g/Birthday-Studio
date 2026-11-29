@@ -1,0 +1,88 @@
+.authWrapper {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 28px;
+  max-width: 920px;
+  margin: 12px auto 0;
+  align-items: center;
+}
+
+.authCard {
+  background-color: var(--surface-white);
+  border-radius: var(--radius-xl);
+  padding: 32px 26px;
+  box-shadow: var(--shadow-card);
+  border: 1px solid var(--border-soft);
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.cardHeader {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cardTitle {
+  font-size: 2rem;
+}
+
+.cardSubtitle {
+  color: var(--ink-secondary);
+  font-size: 0.96rem;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.eyeButton {
+  border: none;
+  background: transparent;
+  padding: 6px;
+  border-radius: 8px;
+  color: var(--ink-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.eyeButton:hover {
+  color: var(--ink-primary);
+  background-color: var(--surface-tint-lavender);
+}
+
+.switchText {
+  text-align: center;
+  font-size: 0.92rem;
+  color: var(--ink-secondary);
+}
+
+.switchLink {
+  font-weight: 700;
+  color: var(--accent-lavender);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.sideSpotlight {
+  display: none;
+}
+
+@media (min-width: 820px) {
+  .authWrapper {
+    grid-template-columns: 1.05fr 0.95fr;
+    gap: 40px;
+  }
+
+  .authCard {
+    padding: 38px 36px;
+  }
+
+  .sideSpotlight {
+    display: block;
+  }
+}
