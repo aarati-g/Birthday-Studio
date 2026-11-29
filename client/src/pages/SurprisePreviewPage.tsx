@@ -229,18 +229,24 @@ export function SurprisePreviewPage({ mode }: { mode: 'owner-preview' | 'public'
     return () => window.removeEventListener('scroll', handleScroll);
   }, [hasOpenedSurprise, chapters]);
 
+  function scrollPageToTop() {
+    window.scrollTo({ top: 0, behavior: 'auto' });
+    document.documentElement.scrollTop = 0;
+    document.body.scrollTop = 0;
+  }
+
   function handleOpenSurprise() {
     setHasOpenedSurprise(true);
     setActiveChapterId('chapter-celebration');
     setScrollPercent(10);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.requestAnimationFrame(scrollPageToTop);
   }
 
   function handleRestart() {
     setHasOpenedSurprise(false);
     setActiveChapterId('chapter-celebration');
     setScrollPercent(8);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.requestAnimationFrame(scrollPageToTop);
   }
 
   if (isLoading) {

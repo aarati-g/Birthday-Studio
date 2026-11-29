@@ -1,3 +1,4 @@
+import { newDb } from 'pg-mem';
 import { Pool, type PoolClient, type QueryResult, type QueryResultRow } from 'pg';
 import { getEnv } from '../config/env.js';
 
@@ -14,6 +15,11 @@ export interface DatabaseClient extends Queryable {
 }
 
 let activePool: DatabaseClient | null = null;
+let usingEphemeralDb = false;
+
+export function isUsingEphemeralDb(): boolean {
+  return usingEphemeralDb;
+}
 
 export function getDb(): DatabaseClient {
   if (activePool) {
@@ -21,16 +27,33 @@ export function getDb(): DatabaseClient {
   }
 
   const env = getEnv();
+  const dbUrl = env.DATABASE_URL.trim();
+
+  if (!dbUrl) {
+    console.warn(
+      'DATABASE_URL is not configured yet — starting with ephemeral in-memory PostgreSQL (pg-mem).'
+    );
+    const mem = newDb({ autoCreateForeignKeyIndices: true });
+    const pgAdapter = mem.adapters.createPg();
+    const memPool = new pgAdapter.Pool();
+    usingEphemeralDb = true;
+    activePool = {
+      query: (text, params) => memPool.query(text, params),
+      connect: () => memPool.connect(),
+      end: () => memPool.end(),
+    };
+    return activePool;
+  }
+
+  usingEphemeralDb = false;
   const requiresSsl =
     env.PGSSL ||
-    /sslmode=(require|verify-ca|verify-full)/i.test(env.DATABASE_URL) ||
-    /\.neon\.tech/i.test(env.DATABASE_URL);
+    /sslmode=(require|verify-ca|verify-full)/i.test(dbUrl) ||
+    /\.neon\.tech/i.test(dbUrl);
 
   const pool = new Pool({
-    connectionString: env.DATABASE_URL,
-    ssl: requiresSsl
-      ? { rejectUnauthorized: !env.PGSSL }
-      : undefined,
+    connectionString: dbUrl,
+    ssl: requiresSsl ? { rejectUnauthorized: !env.PGSSL } : undefined,
     max: 15,
     idleTimeoutMillis: 30000,
     connectionTimeoutMillis: 15000,
@@ -46,6 +69,7 @@ export function getDb(): DatabaseClient {
 
 export function setDbForTesting(db: DatabaseClient | null): void {
   activePool = db;
+  usingEphemeralDb = Boolean(db);
 }
 
 export async function withTransaction<T>(

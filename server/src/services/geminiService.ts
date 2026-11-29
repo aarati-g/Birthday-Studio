@@ -128,12 +128,11 @@ export async function generateAiSuggestions(
   }
 
   const { systemInstruction, userPrompt } = buildAiPrompts(input);
-  const candidateModels = [
-    env.GEMINI_MODEL,
-    ...(env.GEMINI_FALLBACK_MODEL && env.GEMINI_FALLBACK_MODEL !== env.GEMINI_MODEL
-      ? [env.GEMINI_FALLBACK_MODEL]
-      : []),
-  ];
+  const fallbackList = (env.GEMINI_FALLBACK_MODEL ?? '')
+    .split(',')
+    .map((m) => m.trim())
+    .filter((m) => m.length > 0 && m !== env.GEMINI_MODEL);
+  const candidateModels = [env.GEMINI_MODEL, ...Array.from(new Set(fallbackList))];
 
   let rawText: string | undefined;
   let usedModel = env.GEMINI_MODEL;
@@ -156,7 +155,10 @@ export async function generateAiSuggestions(
       lastError = err;
       const status = getErrorStatus(err);
       const hasFallback = i < candidateModels.length - 1;
-      if (hasFallback && (status === 503 || status === 404 || isTimeoutError(err))) {
+      if (
+        hasFallback &&
+        (status === 503 || status === 429 || status === 404 || isTimeoutError(err))
+      ) {
         continue;
       }
       throw mapProviderError(err);
@@ -175,9 +177,15 @@ export async function generateAiSuggestions(
     );
   }
 
+  const normalizedJsonText = rawText
+    .trim()
+    .replace(/^```(?:json)?\s*/i, '')
+    .replace(/\s*```$/, '')
+    .trim();
+
   let parsed: unknown;
   try {
-    parsed = JSON.parse(rawText);
+    parsed = JSON.parse(normalizedJsonText);
   } catch {
     throw new AppError(
       502,

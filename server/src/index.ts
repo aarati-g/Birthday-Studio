@@ -11,8 +11,8 @@ async function bootstrap(): Promise<void> {
   await runMigrations(db);
 
   const app = createApp();
-  app.listen(env.PORT, () => {
-    console.log(`Surprise Studio API listening on http://localhost:${env.PORT}`);
+  app.listen(env.PORT, '0.0.0.0', () => {
+    console.log(`Surprise Studio API listening on http://0.0.0.0:${env.PORT}`);
   });
 }
 

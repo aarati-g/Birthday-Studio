@@ -234,12 +234,15 @@ describe('Gemini AI Integration', () => {
       code: 'AI_INVALID_RESPONSE',
     });
 
+    process.env.GEMINI_FALLBACK_MODEL = 'gemini-3.1-flash-lite,gemma-4-26b-a4b-it';
+    resetEnvCache();
+
     const fallbackAdapter: GeminiClientAdapter = {
       generateJson: vi
         .fn()
         .mockRejectedValueOnce(Object.assign(new Error('High demand'), { status: 503 }))
         .mockResolvedValueOnce(
-          JSON.stringify({ suggestions: ['Fallback model response!'] })
+          '```json\n{"suggestions":["Fallback model response!"]}\n```'
         ),
     };
     const recovered = await generateAiSuggestions(baseInput, fallbackAdapter);

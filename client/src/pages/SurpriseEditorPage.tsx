@@ -1863,6 +1863,7 @@ function DedicatedSongEditor({
                         ? styles.songSpotifyFrame
                         : styles.songYoutubeFrame
                     }
+                    referrerPolicy="strict-origin-when-cross-origin"
                     allow="accelerometer; autoplay; clipboard-write; encrypted-media; fullscreen; gyroscope; picture-in-picture; web-share"
                     allowFullScreen
                     loading="lazy"
